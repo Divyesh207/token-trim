@@ -18,7 +18,7 @@ LINE = {
 
 def test_models_endpoint_lists_catalogue() -> None:
     body = client.get("/api/models").json()
-    assert body["pricing_version"] == "2026-12-16"
+    assert body["pricing_version"] == "2026-12-17"
     ids = {m["id"] for m in body["models"]}
     assert {"gpt-6.3-astra", "claude-haiku-5-5", "deepseek-flash", "gpt-oss-120b"} <= ids
 

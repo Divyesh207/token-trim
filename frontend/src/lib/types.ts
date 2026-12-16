@@ -69,6 +69,14 @@ export interface ModelOption {
   tradeoff: string
 }
 
+export interface RoutingAlternative {
+  routed_model_id: string
+  routed_model_name: string
+  routing_share: number
+  monthly_cost: number
+  monthly_savings: number
+}
+
 export interface LineResult {
   index: number
   label: string | null
@@ -89,6 +97,7 @@ export interface LineResult {
   optimized_with_commitment: number
   reason: string
   options: ModelOption[]
+  routing_alternative?: RoutingAlternative | null
   assumptions: string[]
   warnings: string[]
 }

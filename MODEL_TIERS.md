@@ -61,7 +61,7 @@ A user can pick any of these as their *current* model, so their spend is costed 
 - **Previous-generation models** (GPT-5.5, GPT-5.4 family, GPT-4.1, GPT-4o families, Claude Opus 5, Sonnet 5, Sonnet 4.6, Haiku 4.5, Gemini 3.8 and 3.6 Flash). The current generation is cheaper or better, and for most of them we didn't capture context windows. Gemini 3.8 and 3.6 Flash double in price on 1 Jan 2027, and Google labels them previous-generation.
 - **No benchmark score on the sources we checked:** Ministral 3 (14B, 8B, 3B) and gpt-oss-20b on Groq. Without a score, any tier would be a guess.
 - **Benchmark too weak to support a placement:**
-  - Mistral Small 4 and gpt-oss-120b both score 4 on AA. Their providers' docs don't position them for a specific easy task the way Google does for Flash-Lite.
+  - Mistral Small 4 (reasoning) and gpt-oss-120b (high) both score 4 on AA v5.0.2, re-checked on each model's AA page on 17 Dec 2026. Their providers' docs don't position them for a specific easy task the way Google does for Flash-Lite.
   - So they get no tier, even though they're cheap. We'd rather miss a saving than recommend a model we can't defend.
 - **Preview:** Qwen3.8 27B on Groq.
 

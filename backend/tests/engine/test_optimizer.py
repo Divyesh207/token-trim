@@ -10,7 +10,7 @@ from app.engine.catalog import Catalog, load_catalog
 from app.engine.costing import RequestShape, list_request_cost, segment_cost
 from app.engine.optimizer import EngineInputError, optimize_line, optimize_workload, verdict_for
 from app.engine.types import MAX_TIER, QualityRequirement, TaskType, Workload, WorkloadLine
-from tests.engine.conftest import LineFactory
+from tests.engine.conftest import LineFactory, catalog_with_provider
 
 
 def test_current_monthly_cost_is_requests_times_list_price(catalog: Catalog, make_line: LineFactory) -> None:
@@ -189,9 +189,56 @@ def test_workload_needs_between_one_and_twenty_lines() -> None:
 
 
 def test_verdict_thresholds_follow_the_brief() -> None:
-    assert verdict_for(self_serve_savings=30.0, savings_with_commitment=45.0) == "efficient"
-    assert verdict_for(self_serve_savings=400.0, savings_with_commitment=600.0) == "savings"
-    assert verdict_for(self_serve_savings=900.0, savings_with_commitment=1_200.0) == "meterline"
+    assert verdict_for(self_serve_savings=30.0) == "efficient"
+    assert verdict_for(self_serve_savings=400.0) == "savings"
+    # Meterline's own 20% must not push a team over the $1,000 line: only self-serve savings count.
+    assert verdict_for(self_serve_savings=900.0) == "savings"
+    assert verdict_for(self_serve_savings=1_200.0) == "meterline"
+
+
+def test_automatic_caching_is_already_in_current_spend_not_claimed_as_saving(make_line: LineFactory) -> None:
+    """A provider that caches by default gives that discount today; we must not sell it as a lever."""
+    auto = catalog_with_provider("p", automatic_caching=True)
+    line = make_line(quality="frontier", avg_input_tokens=10_000, cached_prefix_share=0.8, routing_share=0.0)
+    result = optimize_line(0, line, auto)
+    seg = segment_cost(auto.models["big"], RequestShape(10_000, 500, 0.8), 100_000, 0.0)
+    assert result.action == "keep"
+    assert result.current_monthly == pytest.approx(seg.cached_cost)
+    assert result.current_monthly < seg.list_cost
+    assert result.levers.caching == 0.0
+    assert result.optimized_monthly == pytest.approx(result.current_monthly)
+
+
+def test_offpeak_hours_are_in_current_spend_and_only_deferral_counts_as_batch(
+    make_line: LineFactory,
+) -> None:
+    # 42 of 168 hours at peak: evenly spread traffic already pays off-peak rates 75% of the time.
+    offpeak = catalog_with_provider("q", peak_hours_per_week=42)
+    line = make_line(model_id="tiny", quality="cheapest", batchable_share=1.0, routing_share=0.0)
+    result = optimize_line(0, line, offpeak)
+    peak = (2_000 * 0.1 + 500 * 0.4) / 1e6
+    off = (2_000 * 0.05 + 500 * 0.2) / 1e6
+    assert result.current_monthly == pytest.approx(100_000 * (0.25 * peak + 0.75 * off))
+    assert result.optimized_monthly == pytest.approx(100_000 * off)
+    assert result.levers.batch == pytest.approx(100_000 * 0.25 * (peak - off))
+
+
+def test_routing_alternative_is_reported_when_a_switch_wins(catalog: Catalog, make_line: LineFactory) -> None:
+    result = optimize_line(0, make_line(quality="good_enough", task_type="summarization"), catalog)
+    assert result.action == "switch"
+    alt = result.routing_alternative
+    assert alt is not None
+    assert alt.routed_model_id == "tiny"
+    assert alt.routing_share == ROUTING_SHARE[TaskType.SUMMARIZATION]
+    assert alt.monthly_savings == pytest.approx(result.current_monthly - alt.monthly_cost)
+    assert alt.monthly_cost > result.optimized_monthly  # it lost to the switch
+
+
+def test_announced_price_change_on_current_model_is_flagged(make_line: LineFactory) -> None:
+    catalog = load_catalog()
+    line = make_line(model_id="gemini-3.8-flash")
+    result = optimize_line(0, line, catalog)
+    assert any("1 Jan 2027" in w for w in result.warnings)
 
 
 def test_workload_totals_add_up_across_lines(catalog: Catalog, make_line: LineFactory) -> None:

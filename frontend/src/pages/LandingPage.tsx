@@ -77,7 +77,7 @@ export function LandingPage() {
             <dl className="mt-4 grid grid-cols-2 gap-4">
               <div>
                 <dt className="text-xs text-slate-500">Today</dt>
-                <dd className="text-2xl font-semibold tabular-nums text-slate-900">$860/mo</dd>
+                <dd className="text-2xl font-semibold tabular-nums text-slate-900">$756/mo</dd>
               </div>
               <div>
                 <dt className="text-xs text-slate-500">Optimised</dt>
@@ -85,10 +85,10 @@ export function LandingPage() {
               </div>
             </dl>
             <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full w-[13%] rounded-full bg-slate-400" />
+              <div className="h-full w-[14%] rounded-full bg-slate-400" />
             </div>
             <p className="mt-3 text-sm text-slate-600">
-              Switch the bot to a tier-2 model with caching, move tagging to a small model on batch pricing.
+              Move the bot to a cheaper tier-2 model and the tagging job to a small model on batch pricing.
             </p>
             <p className="mt-4 text-xs text-slate-400">Calculated by TokenTrim from the inputs in “Try an example”.</p>
           </Card>

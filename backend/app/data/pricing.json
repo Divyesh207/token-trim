@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-16",
+  "version": "2026-12-17",
   "currency": "USD",
   "unit": "per 1M tokens",
   "notes": [
@@ -58,7 +58,8 @@
       "batch_url": "https://api-docs.deepseek.com/quick_start/pricing",
       "automatic_caching": true,
       "batch_label": "off-peak hours (DeepSeek has no documented Batch API; off-peak rates are half of peak)",
-      "checked": "2026-12-16"
+      "checked": "2026-12-17",
+      "peak_hours_per_week": 35
     },
     {
       "id": "groq",
@@ -293,7 +294,8 @@
       "bands": [
         {"max_prompt_tokens": null, "input": 1.5, "output": 7.5, "cache_read": 0.15, "cache_write": null, "batch_input": 0.75, "batch_output": 3.75, "batch_cache_read": 0.075, "batch_cache_write": 0.75}
       ],
-      "price_note": "Uses the price effective 2027-01-01 ($1.50/$7.50); through 2026-12-31 it is $0.75/$3.75. Google lists it as previous-generation."
+      "price_note": "Uses the price effective 2027-01-01 ($1.50/$7.50); through 2026-12-31 it is $0.75/$3.75. Google lists it as previous-generation.",
+      "price_change_note": "Gemini 3.8 Flash is priced at Google's announced rate from 1 Jan 2027 ($1.50 in / $7.50 out per 1M tokens), double today's $0.75 / $3.75, so your current spend is shown as it will be from January."
     },
     {
       "id": "gemini-3.6-flash", "provider": "google", "name": "Gemini 3.6 Flash", "api_id": "gemini-3.6-flash",
@@ -302,7 +304,8 @@
       "bands": [
         {"max_prompt_tokens": null, "input": 1.5, "output": 7.5, "cache_read": 0.15, "cache_write": null, "batch_input": 0.75, "batch_output": 3.75, "batch_cache_read": 0.075, "batch_cache_write": 0.75}
       ],
-      "price_note": "Uses the price effective 2027-01-01 ($1.50/$7.50); through 2026-12-31 it is $0.75/$3.75. Previous generation."
+      "price_note": "Uses the price effective 2027-01-01 ($1.50/$7.50); through 2026-12-31 it is $0.75/$3.75. Previous generation.",
+      "price_change_note": "Gemini 3.6 Flash is priced at Google's announced rate from 1 Jan 2027 ($1.50 in / $7.50 out per 1M tokens), double today's $0.75 / $3.75, so your current spend is shown as it will be from January."
     },
     {
       "id": "gemini-3.5-flash-lite", "provider": "google", "name": "Gemini 3.5 Flash-Lite", "api_id": "gemini-3.5-flash-lite",
@@ -365,7 +368,7 @@
       "bands": [
         {"max_prompt_tokens": null, "input": 1.32, "output": 3.96, "cache_read": 0.044, "cache_write": null, "batch_input": 0.66, "batch_output": 1.98, "batch_cache_read": 0.022, "batch_cache_write": 0.66}
       ],
-      "price_note": "List price = peak rate. The 'batch' columns are DeepSeek's off-peak rates (half of peak), used for traffic that can wait. Cache eviction is 'a few hours to a few days'; 60 minutes assumed."
+      "price_note": "List price = peak rate; the 'batch' columns are DeepSeek's off-peak rates (half of peak). Peak hours are 01:00-04:00 and 06:00-10:00 UTC on weekdays (35 of 168 hours a week), so evenly spread traffic already pays off-peak rates about 79% of the time; only moving deferrable traffic fully off-peak counts as the batch lever. Cache eviction is 'a few hours to a few days'; 60 minutes assumed."
     },
     {
       "id": "deepseek-flash", "provider": "deepseek", "name": "DeepSeek V4.1 Flash", "api_id": "deepseek-flash",
@@ -374,7 +377,7 @@
       "bands": [
         {"max_prompt_tokens": null, "input": 0.3, "output": 1.2, "cache_read": 0.006, "cache_write": null, "batch_input": 0.15, "batch_output": 0.6, "batch_cache_read": 0.003, "batch_cache_write": 0.15}
       ],
-      "price_note": "Served by DeepSeek-V4.1-Flash-1214. List price = peak rate; 'batch' columns are off-peak rates. DeepSeek publishes only two chat models, so it has no separate mid tier."
+      "price_note": "Served by DeepSeek-V4.1-Flash-1214. List price = peak rate; 'batch' columns are off-peak rates (peak is 35 of 168 hours a week). DeepSeek publishes only two chat models, so it has no separate mid tier."
     },
     {
       "id": "gpt-oss-120b", "provider": "groq", "name": "gpt-oss-120b (Groq)", "api_id": "openai/gpt-oss-120b",

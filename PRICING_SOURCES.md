@@ -227,16 +227,16 @@ Deferred-traffic lever: Batch API. Caching is opt-in.
 Pricing: <https://api-docs.deepseek.com/quick_start/pricing> · Caching: <https://api-docs.deepseek.com/guides/kv_cache> · Batch: <https://api-docs.deepseek.com/quick_start/pricing>  
 Deferred-traffic lever: off-peak hours (DeepSeek has no documented Batch API; off-peak rates are half of peak). Caching is automatic.
 
-- DeepSeek V4 Pro (`deepseek-v4-pro`): input $1.32 / output $3.96 per 1M tokens — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-16
-  - Prompt caching: write $1.32 / read $0.044 per 1M tokens (min 0 tokens, 60-min lifetime assumed) — https://api-docs.deepseek.com/guides/kv_cache — checked 2026-12-16
-  - Batch / deferred: input $0.66 / output $1.98; cached read $0.022 — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-16
+- DeepSeek V4 Pro (`deepseek-v4-pro`): input $1.32 / output $3.96 per 1M tokens — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-17
+  - Prompt caching: write $1.32 / read $0.044 per 1M tokens (min 0 tokens, 60-min lifetime assumed) — https://api-docs.deepseek.com/guides/kv_cache — checked 2026-12-17
+  - Batch / deferred: input $0.66 / output $1.98; cached read $0.022 — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-17
   - Context window: 1,000,000 tokens
-  - Note: List price = peak rate. The 'batch' columns are DeepSeek's off-peak rates (half of peak), used for traffic that can wait. Cache eviction is 'a few hours to a few days'; 60 minutes assumed.
-- DeepSeek V4.1 Flash (`deepseek-flash`): input $0.30 / output $1.20 per 1M tokens — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-16
-  - Prompt caching: write $0.30 / read $0.006 per 1M tokens (min 0 tokens, 60-min lifetime assumed) — https://api-docs.deepseek.com/guides/kv_cache — checked 2026-12-16
-  - Batch / deferred: input $0.15 / output $0.60; cached read $0.003 — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-16
+  - Note: List price = peak rate; the 'batch' columns are DeepSeek's off-peak rates (half of peak). Peak hours are 01:00-04:00 and 06:00-10:00 UTC on weekdays (35 of 168 hours a week), so evenly spread traffic already pays off-peak rates about 79% of the time; only moving deferrable traffic fully off-peak counts as the batch lever. Cache eviction is 'a few hours to a few days'; 60 minutes assumed.
+- DeepSeek V4.1 Flash (`deepseek-flash`): input $0.30 / output $1.20 per 1M tokens — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-17
+  - Prompt caching: write $0.30 / read $0.006 per 1M tokens (min 0 tokens, 60-min lifetime assumed) — https://api-docs.deepseek.com/guides/kv_cache — checked 2026-12-17
+  - Batch / deferred: input $0.15 / output $0.60; cached read $0.003 — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-17
   - Context window: 1,000,000 tokens
-  - Note: Served by DeepSeek-V4.1-Flash-1214. List price = peak rate; 'batch' columns are off-peak rates. DeepSeek publishes only two chat models, so it has no separate mid tier.
+  - Note: Served by DeepSeek-V4.1-Flash-1214. List price = peak rate; 'batch' columns are off-peak rates (peak is 35 of 168 hours a week). DeepSeek publishes only two chat models, so it has no separate mid tier.
 
 ## Groq (open-weight models)
 

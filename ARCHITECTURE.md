@@ -41,12 +41,19 @@ flowchart LR
 
 ### Lever order, and why nothing is double-counted
 
-For each workload line, the engine prices the line at list rates, then applies the levers in this order. Each lever is priced on the result of the one before it.
+For each workload line, the engine first prices what the team pays **today**, then applies the levers in this order. Each lever is priced on the result of the one before it.
+
+"Today" means list price, no deliberate caching and no batch, plus two discounts the team already gets without doing anything:
+
+- **Automatic caching.** OpenAI, Gemini, DeepSeek and Groq cache repeated prefixes by default. That discount is already in the bill, so it's included in current spend and never claimed as a saving. Anthropic and Mistral need caching switched on, so for them it's a real lever.
+- **DeepSeek off-peak hours.** DeepSeek bills half price outside 35 peak hours a week (weekdays 01:00–04:00 and 06:00–10:00 UTC). Traffic is assumed to be spread evenly, so about 79% of it already pays off-peak rates. Only moving deferrable traffic fully off-peak counts as the batch lever.
+
+Announced price changes used in the catalogue (Gemini 3.8 and 3.6 Flash double on 1 Jan 2027) are shown as a warning on the line, so the higher "today" figure is never unexplained.
 
 1. **Model choice: downgrade _or_ routing, never both.**
-   - *Downgrade* moves all traffic to the cheapest model whose tier for this task meets the requirement, fits the context window, and is cheaper at list price.
+   - *Downgrade* moves all traffic to the cheapest model whose tier for this task meets the requirement, fits the context window, and is cheaper than today's spend before any caching or batch work. That keeps the model-choice saving from ever being negative.
    - *Routing* keeps the current model and sends an assumed share of easy requests to the cheapest model rated for the task.
-   - They're alternatives: routing traffic away from a model we've just told you to leave would count the same requests twice. The engine evaluates keep, every possible switch, and the route plan, then picks whichever is cheapest after all the levers are applied.
+   - They're alternatives: routing traffic away from a model we've just told you to leave would count the same requests twice. The engine evaluates keep, every possible switch, and the route plan, then picks whichever is cheapest after all the levers are applied. If a switch wins, the routing plan is still shown on the line as "also considered", with its cost, so the user can compare.
 2. **Prompt caching**, priced on the *chosen* model's cache rates.
    - Caching savings on a model you're leaving aren't real, so they are never counted.
    - Prefix tokens are cached only if they meet the provider's minimum length.
@@ -55,6 +62,8 @@ For each workload line, the engine prices the line at list rates, then applies t
    - Where the provider documents that caching and batch stack (Anthropic, OpenAI, Gemini, DeepSeek off-peak), a deferred request gets both.
    - Where they don't stack, or stacking isn't documented (Groq, Mistral), it gets whichever is cheaper.
 4. **Meterline committed capacity**: a flat 20% off the remaining spend. This rate is set by the brief, not a real quote. It's reported separately, so the self-serve savings stand on their own.
+
+The results verdict uses **self-serve savings only**: over $1,000/month shows the Meterline offer, under $50/month says the setup is already efficient. Meterline's own discount never pushes a team over the $1,000 line, because the brief frames Meterline as the way to "capture more" of savings the team already has.
 
 Because each lever's saving is "cost before it − cost after it", the four lever savings add up exactly to current − optimised. A property test checks this on 400 random workloads across the real catalogue (`test_levers_never_double_count_on_real_catalogue`).
 

@@ -74,6 +74,15 @@ export function LineCard({ line }: { line: LineResult }) {
         </ul>
       )}
 
+      {line.routing_alternative && (
+        <p className="mt-4 rounded-lg border border-slate-200 p-3 text-sm text-slate-600">
+          <span className="font-medium text-slate-900">Also considered:</span> keep {line.model_name} and route an assumed{' '}
+          {formatPercent(line.routing_alternative.routing_share)} of easy requests to {line.routing_alternative.routed_model_name}, for{' '}
+          {formatUsd(line.routing_alternative.monthly_cost)}/mo (saves {formatUsd(line.routing_alternative.monthly_savings)}). The
+          recommendation above is cheaper.
+        </p>
+      )}
+
       {line.warnings.length > 0 && (
         <ul className="mt-4 space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           {line.warnings.map((w) => (

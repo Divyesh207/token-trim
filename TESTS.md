@@ -2,7 +2,7 @@
 
 This file lists every automated test, what it covers, and how to run it. CI runs all of them on every push to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-**Totals:** 42 backend results (37 test functions in 6 files; one parametrised test runs 7 cases) and 26 frontend tests in 7 files. All pass as of 2026-12-16.
+**Totals:** 46 backend results (41 test functions in 6 files; one parametrised test runs 7 cases) and 26 frontend tests in 7 files. All pass as of 2026-12-17.
 
 Brief requirements:
 - **At least 5 cost-engine tests, including one proving no double-counting:** 31 engine test results (B1–B31). Double-counting is covered by B13 and B14.
@@ -49,7 +49,7 @@ The engine maths tests use a small **synthetic catalogue** with round-number pri
 | B21 | `test_unknown_model_and_oversized_request_raise_engine_errors` | Unknown model; request larger than the current model's context |
 | B22–B28 | `test_invalid_line_inputs_are_rejected[...]` (7 cases) | Zero requests, negative tokens, shares outside 0–1, bad enums, unknown fields |
 | B29 | `test_workload_needs_between_one_and_twenty_lines` | Workload size limits |
-| B30 | `test_verdict_thresholds_follow_the_brief` | Results verdict: >$1,000 Meterline CTA, <$50 "already efficient" |
+| B30 | `test_verdict_thresholds_follow_the_brief` | Results verdict on self-serve savings: >$1,000 Meterline CTA, <$50 "already efficient"; the Meterline discount doesn't count |
 | B31 | `test_workload_totals_add_up_across_lines` | Multi-line totals, annual = 12 × monthly |
 
 ## Backend: catalogue integrity
@@ -72,6 +72,15 @@ The engine maths tests use a small **synthetic catalogue** with round-number pri
 | B40 | `test_estimate_rejects_unknown_model_and_bad_shares` | 422 on bad input |
 | B41 | `test_health_returns_ok_and_version` | `/api/health` |
 | B42 | `test_unknown_api_route_is_404` | Unknown routes return 404 |
+
+## Backend: engine corrections added 17 Dec (`backend/tests/engine/test_optimizer.py`)
+
+| # | Test | What it proves |
+|---|---|---|
+| B43 | `test_automatic_caching_is_already_in_current_spend_not_claimed_as_saving` | A provider that caches by default: current spend includes the cache discount and the caching lever is $0 |
+| B44 | `test_offpeak_hours_are_in_current_spend_and_only_deferral_counts_as_batch` | Off-peak pricing (DeepSeek-style): evenly spread traffic already gets it; only deferral counts as batch |
+| B45 | `test_routing_alternative_is_reported_when_a_switch_wins` | Routing isn't hidden when a switch wins; its saving is current − its cost |
+| B46 | `test_announced_price_change_on_current_model_is_flagged` | Gemini 3.8 Flash's January price is flagged on the line |
 
 ## Frontend (Vitest + Testing Library, `frontend/src/`)
 

@@ -45,6 +45,15 @@ class Provider(BaseModel):
     automatic_caching: bool
     batch_label: str
     checked: str
+    #: Hours per week billed at the full rate, for providers with off-peak pricing (DeepSeek).
+    peak_hours_per_week: float | None = Field(default=None, ge=0, le=168)
+
+    @property
+    def offpeak_share(self) -> float:
+        """Share of evenly spread traffic that falls outside peak hours (0 without off-peak pricing)."""
+        if self.peak_hours_per_week is None:
+            return 0.0
+        return 1.0 - self.peak_hours_per_week / 168.0
 
 
 class Model(BaseModel):
@@ -62,6 +71,8 @@ class Model(BaseModel):
     cache_min_tokens: int = Field(ge=0)
     bands: tuple[PriceBand, ...] = Field(min_length=1)
     price_note: str | None
+    #: Announced price change already used in the prices above; shown as a warning on current spend.
+    price_change_note: str | None = None
 
     @model_validator(mode="after")
     def _bands_sorted_with_open_last(self) -> Model:

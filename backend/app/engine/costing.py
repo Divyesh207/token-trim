@@ -100,25 +100,56 @@ def _plain_batch_cost(band: PriceBand, shape: RequestShape) -> float:
 
 @dataclass(frozen=True)
 class SegmentCost:
-    """Monthly USD for one model's share of a line's traffic, at each lever stage."""
+    """Monthly USD for one model's share of a line's traffic, at each lever stage.
+
+    list_cost: list price, no caching, no batch.
+    baseline_cost: what a team pays without doing anything special: list price, plus the
+        provider's automatic prompt caching where it has one (OpenAI, Gemini, DeepSeek, Groq
+        cache repeated prefixes by default; Anthropic and Mistral need it switched on).
+    cached_cost: with prompt caching deliberately used on the repeated prefix.
+    final_cost: cached_cost with the deferrable share moved to batch / off-peak pricing.
+    All four include the off-peak share of evenly spread traffic for providers with
+    time-of-day pricing (DeepSeek).
+    """
 
     list_cost: float
+    baseline_cost: float
     cached_cost: float
     final_cost: float
     hit_rate: float
 
 
-def segment_cost(model: Model, shape: RequestShape, requests: float, batchable_share: float) -> SegmentCost:
-    """Monthly cost of `requests` requests on `model`, at list, +caching, +batch."""
+def segment_cost(
+    model: Model,
+    shape: RequestShape,
+    requests: float,
+    batchable_share: float,
+    *,
+    automatic_caching: bool = False,
+    offpeak_share: float = 0.0,
+) -> SegmentCost:
+    """Monthly cost of `requests` requests on `model`, at list, baseline, +caching, +batch.
+
+    offpeak_share is the share of evenly spread synchronous traffic that already falls in a
+    provider's discounted hours; that discount is part of every stage, so only moving the
+    deferrable share into those hours counts as the batch lever.
+    """
     if requests <= 0:
-        return SegmentCost(0.0, 0.0, 0.0, 0.0)
+        return SegmentCost(0.0, 0.0, 0.0, 0.0, 0.0)
     hit_rate = cache_hit_rate(requests, model.cache_ttl_minutes)
+    band = model.band_for(shape.input_tokens)
     listed = list_request_cost(model, shape)
     cached = cached_request_cost(model, shape, hit_rate)
     batched = batch_request_cost(model, shape, hit_rate)
+    if offpeak_share > 0:
+        plain_offpeak = _plain_batch_cost(band, shape) if band.has_batch else listed
+        listed = (1.0 - offpeak_share) * listed + offpeak_share * min(plain_offpeak, listed)
+        cached = (1.0 - offpeak_share) * cached + offpeak_share * batched
+    baseline = cached if automatic_caching else listed
     final = (1.0 - batchable_share) * cached + batchable_share * batched
     return SegmentCost(
         list_cost=requests * listed,
+        baseline_cost=requests * baseline,
         cached_cost=requests * cached,
         final_cost=requests * final,
         hit_rate=hit_rate,

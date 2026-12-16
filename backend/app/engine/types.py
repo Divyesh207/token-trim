@@ -102,6 +102,16 @@ class ModelOption(BaseModel):
     tradeoff: str
 
 
+class RoutingAlternative(BaseModel):
+    """Keep the current model and route easy requests: shown when another plan won."""
+
+    routed_model_id: str
+    routed_model_name: str
+    routing_share: float
+    monthly_cost: float = Field(description="After caching and batch, before Meterline")
+    monthly_savings: float
+
+
 class LineResult(BaseModel):
     index: int
     label: str | None
@@ -109,7 +119,9 @@ class LineResult(BaseModel):
     model_name: str
     task_type: TaskType
     quality: QualityRequirement
-    current_monthly: float
+    current_monthly: float = Field(
+        description="List price plus any automatic caching the provider applies by default"
+    )
     action: Action
     target_model_id: str
     target_model_name: str
@@ -126,6 +138,7 @@ class LineResult(BaseModel):
     optimized_with_commitment: float
     reason: str
     options: list[ModelOption]
+    routing_alternative: RoutingAlternative | None = None
     assumptions: list[str]
     warnings: list[str]
 

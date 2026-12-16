@@ -26,7 +26,7 @@ from app.engine.assumptions import (
     ROUTING_SHARE_REASON,
 )
 from app.engine.catalog import Catalog, Model, load_catalog
-from app.engine.costing import RequestShape, list_request_cost, segment_cost
+from app.engine.costing import RequestShape, SegmentCost, list_request_cost, segment_cost
 from app.engine.types import (
     MAX_TIER,
     REQUIREMENT_LABELS,
@@ -35,6 +35,7 @@ from app.engine.types import (
     LeverSavings,
     LineResult,
     ModelOption,
+    RoutingAlternative,
     Verdict,
     Workload,
     WorkloadLine,
@@ -63,22 +64,39 @@ class Plan:
 @dataclass(frozen=True)
 class PlanCost:
     list_cost: float
+    baseline_cost: float
     cached_cost: float
     final_cost: float
     hit_rates: dict[str, float]
 
 
-def evaluate_plan(plan: Plan, line: WorkloadLine) -> PlanCost:
+def evaluate_plan(plan: Plan, line: WorkloadLine, catalog: Catalog) -> PlanCost:
     shape = _shape(line)
-    totals = [0.0, 0.0, 0.0]
+    totals = [0.0, 0.0, 0.0, 0.0]
     hit_rates: dict[str, float] = {}
     for model, share in plan.segments:
-        seg = segment_cost(model, shape, line.requests_per_month * share, line.batchable_share)
+        seg = model_segment_cost(catalog, model, shape, line.requests_per_month * share, line.batchable_share)
         totals[0] += seg.list_cost
-        totals[1] += seg.cached_cost
-        totals[2] += seg.final_cost
+        totals[1] += seg.baseline_cost
+        totals[2] += seg.cached_cost
+        totals[3] += seg.final_cost
         hit_rates[model.id] = seg.hit_rate
-    return PlanCost(totals[0], totals[1], totals[2], hit_rates)
+    return PlanCost(totals[0], totals[1], totals[2], totals[3], hit_rates)
+
+
+def model_segment_cost(
+    catalog: Catalog, model: Model, shape: RequestShape, requests: float, batchable: float
+) -> SegmentCost:
+    """segment_cost with the model's provider behaviour (automatic caching, off-peak hours)."""
+    provider = catalog.providers[model.provider]
+    return segment_cost(
+        model,
+        shape,
+        requests,
+        batchable,
+        automatic_caching=provider.automatic_caching,
+        offpeak_share=provider.offpeak_share,
+    )
 
 
 def eligible_models(line: WorkloadLine, catalog: Catalog) -> list[Model]:
@@ -128,21 +146,28 @@ def optimize_line(index: int, line: WorkloadLine, catalog: Catalog) -> LineResul
         )
 
     keep = Plan("keep", ((current, 1.0),))
-    keep_cost = evaluate_plan(keep, line)
-    current_list = keep_cost.list_cost
+    keep_cost = evaluate_plan(keep, line, catalog)
+    # What the team pays today: list price, plus automatic caching where the provider does it.
+    current_spend = keep_cost.baseline_cost
 
     candidates = eligible_models(line, catalog)
-    ranked = rank_switches(line, current, candidates)
+    ranked = rank_switches(line, current, candidates, catalog)
     plans: list[tuple[Plan, PlanCost]] = [(keep, keep_cost)]
     for model, cost in ranked:
-        if cost.list_cost < current_list:  # a downgrade must be cheaper at list price
+        # A downgrade must be cheaper before any deliberate caching or batch work, so the
+        # model-choice lever is never negative.
+        if cost.baseline_cost < current_spend:
             plans.append((Plan("switch", ((model, 1.0),)), cost))
 
     share = line.routing_share if line.routing_share is not None else ROUTING_SHARE[line.task_type]
     small = routing_target(line, catalog, current) if share > 0 else None
+    route: tuple[Plan, PlanCost] | None = None
     if small is not None:
         plan = Plan("route", ((current, 1.0 - share), (small, share)))
-        plans.append((plan, evaluate_plan(plan, line)))
+        cost = evaluate_plan(plan, line, catalog)
+        if cost.baseline_cost < current_spend:
+            route = (plan, cost)
+            plans.append(route)
 
     # Strictly cheaper wins; ties keep the earlier (simpler) plan: keep < switch < route.
     best_plan, best_cost = plans[0]
@@ -150,11 +175,11 @@ def optimize_line(index: int, line: WorkloadLine, catalog: Catalog) -> LineResul
         if cost.final_cost < best_cost.final_cost - 1e-9:
             best_plan, best_cost = plan, cost
 
-    model_choice = current_list - best_cost.list_cost
+    model_choice = current_spend - best_cost.baseline_cost
     levers = LeverSavings(
         downgrade=model_choice if best_plan.action == "switch" else 0.0,
         routing=model_choice if best_plan.action == "route" else 0.0,
-        caching=best_cost.list_cost - best_cost.cached_cost,
+        caching=best_cost.baseline_cost - best_cost.cached_cost,
         batch=best_cost.cached_cost - best_cost.final_cost,
     )
     target = best_plan.segments[0][0]
@@ -168,7 +193,7 @@ def optimize_line(index: int, line: WorkloadLine, catalog: Catalog) -> LineResul
         model_name=current.name,
         task_type=line.task_type,
         quality=line.quality,
-        current_monthly=current_list,
+        current_monthly=current_spend,
         action=best_plan.action,
         target_model_id=target.id,
         target_model_name=target.name,
@@ -179,9 +204,12 @@ def optimize_line(index: int, line: WorkloadLine, catalog: Catalog) -> LineResul
         optimized_monthly=best_cost.final_cost,
         commitment_savings=commitment,
         optimized_with_commitment=best_cost.final_cost - commitment,
-        reason=_reason(line, catalog, current, best_plan, levers, current_list),
+        reason=_reason(line, catalog, current, best_plan, levers, current_spend),
         options=_top_options(line, catalog, current, ranked),
-        assumptions=_line_assumptions(line, catalog, best_plan, best_cost, share),
+        routing_alternative=(
+            _routing_alternative(route, current_spend) if route and best_plan.action != "route" else None
+        ),
+        assumptions=_line_assumptions(line, catalog, current, best_plan, best_cost, share),
         warnings=_warnings(line, catalog, current, candidates, best_plan),
     )
 
@@ -216,11 +244,14 @@ def optimize_workload(workload: Workload, catalog: Catalog | None = None) -> Wor
         tiers_version=catalog.tiers_version,
         lines=lines,
         totals=totals,
-        verdict=verdict_for(savings, savings_with_commitment),
+        verdict=verdict_for(savings),
         lever_order=LEVER_ORDER,
         assumptions=[
-            "Current spend is priced at list rates with no prompt caching or batch use, the "
-            "situation the brief describes. Teams already caching will see smaller caching savings.",
+            "Current spend is list price with no deliberate caching or batch use. Where a provider "
+            "caches repeated prefixes automatically (OpenAI, Gemini, DeepSeek, Groq), that automatic "
+            "discount is already in your current spend, so it is never counted as a saving.",
+            "DeepSeek bills half price outside 35 peak hours a week; traffic is assumed to be spread "
+            "evenly, so about 79% of it already pays the off-peak rate today.",
             "A month is 30 days; traffic is spread evenly across it for cache hit-rate estimates.",
             f"Meterline committed capacity: a flat {COMMITMENT_DISCOUNT:.0%} off the spend left "
             "after the self-serve levers (an assumption set by the brief, not a quoted price).",
@@ -229,9 +260,13 @@ def optimize_workload(workload: Workload, catalog: Catalog | None = None) -> Wor
     )
 
 
-def verdict_for(self_serve_savings: float, savings_with_commitment: float) -> Verdict:
-    """Meterline CTA above $1,000/month; honest 'already efficient' below $50/month self-serve."""
-    if savings_with_commitment > METERLINE_THRESHOLD_USD:
+def verdict_for(self_serve_savings: float) -> Verdict:
+    """Meterline CTA when self-serve savings top $1,000/month; honest 'efficient' below $50.
+
+    The brief asks to surface Meterline "as the way to capture more" of savings over $1,000,
+    so the threshold uses the savings a team can get on its own, not Meterline's own discount.
+    """
+    if self_serve_savings > METERLINE_THRESHOLD_USD:
         return "meterline"
     if self_serve_savings < EFFICIENT_THRESHOLD_USD:
         return "efficient"
@@ -251,17 +286,17 @@ def _reason(
     current: Model,
     plan: Plan,
     levers: LeverSavings,
-    current_list: float,
+    current_spend: float,
 ) -> str:
     task = TASK_LABELS[line.task_type]
     req = REQUIREMENT_LABELS[line.quality]
     if plan.action == "switch":
         target = plan.segments[0][0]
         tier = catalog.tier(target.id, line.task_type)
-        pct = levers.downgrade / current_list * 100 if current_list else 0.0
+        pct = levers.downgrade / current_spend * 100 if current_spend else 0.0
         return (
             f"{target.name} is rated tier {tier} for {task}, which meets '{req}', and is "
-            f"{pct:.0f}% cheaper than {current.name} at list price."
+            f"{pct:.0f}% cheaper than what {current.name} costs you today."
         )
     if plan.action == "route":
         small, share = plan.segments[1]
@@ -281,10 +316,10 @@ def _reason(
 
 
 def rank_switches(
-    line: WorkloadLine, current: Model, candidates: list[Model]
+    line: WorkloadLine, current: Model, candidates: list[Model], catalog: Catalog
 ) -> list[tuple[Model, PlanCost]]:
     """Candidates by optimised cost; ties go to the current provider (easier migration), then id."""
-    scored = [(m, evaluate_plan(Plan("switch", ((m, 1.0),)), line)) for m in candidates]
+    scored = [(m, evaluate_plan(Plan("switch", ((m, 1.0),)), line, catalog)) for m in candidates]
     scored.sort(
         key=lambda item: (
             round(item[1].final_cost, 9),
@@ -293,6 +328,19 @@ def rank_switches(
         )
     )
     return scored
+
+
+def _routing_alternative(route: tuple[Plan, PlanCost], current_spend: float) -> RoutingAlternative:
+    """The routing plan we evaluated but did not pick, so the user can compare it."""
+    plan, cost = route
+    small, share = plan.segments[1]
+    return RoutingAlternative(
+        routed_model_id=small.id,
+        routed_model_name=small.name,
+        routing_share=share,
+        monthly_cost=cost.final_cost,
+        monthly_savings=current_spend - cost.final_cost,
+    )
 
 
 def _top_options(
@@ -327,9 +375,15 @@ def _tradeoff(model: Model, current: Model, tier: int, catalog: Catalog) -> str:
 
 
 def _line_assumptions(
-    line: WorkloadLine, catalog: Catalog, plan: Plan, cost: PlanCost, share: float
+    line: WorkloadLine, catalog: Catalog, current: Model, plan: Plan, cost: PlanCost, share: float
 ) -> list[str]:
     notes = []
+    current_provider = catalog.providers[current.provider]
+    if line.cached_prefix_share > 0 and current_provider.automatic_caching:
+        notes.append(
+            f"{current_provider.name} caches repeated prefixes automatically, so your current spend "
+            "already includes the estimated cache discount; it is not counted as a saving."
+        )
     for model, _ in plan.segments:
         hit = cost.hit_rates.get(model.id, 0.0)
         provider = catalog.providers[model.provider]
@@ -354,6 +408,8 @@ def _warnings(
     task = TASK_LABELS[line.task_type]
     req = REQUIREMENT_LABELS[line.quality]
     current_tier = catalog.tier(current.id, line.task_type)
+    if current.price_change_note:
+        warnings.append(current.price_change_note)
     if current.status != "current":
         warnings.append(
             f"{current.name} is a {current.status} model with no sourced quality tier in our table; "

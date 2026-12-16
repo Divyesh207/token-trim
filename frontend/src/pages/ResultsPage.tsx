@@ -58,7 +58,7 @@ export function ResultsPage() {
       </div>
 
       <dl className="mt-8 grid gap-4 sm:grid-cols-3">
-        <Stat label="Current monthly spend" value={formatUsd(totals.current_monthly)} hint="At list prices" />
+        <Stat label="Current monthly spend" value={formatUsd(totals.current_monthly)} hint="List price, incl. automatic caching" />
         <Stat label="Optimised monthly spend" value={formatUsd(totals.optimized_monthly)} hint="With the changes below" />
         <Stat
           label="Annual savings"

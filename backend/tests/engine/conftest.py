@@ -1,5 +1,6 @@
 """A small synthetic catalogue with round numbers, so engine maths can be checked by hand."""
 
+import copy
 from collections.abc import Callable
 from typing import Any
 
@@ -131,6 +132,15 @@ SYNTHETIC_TIERS: dict[str, Any] = {
 @pytest.fixture
 def catalog() -> Catalog:
     return build_catalog(SYNTHETIC_PRICING, SYNTHETIC_TIERS)
+
+
+def catalog_with_provider(provider_id: str, **overrides: Any) -> Catalog:
+    """The synthetic catalogue with one provider's fields changed (e.g. automatic caching)."""
+    pricing = copy.deepcopy(SYNTHETIC_PRICING)
+    for provider in pricing["providers"]:
+        if provider["id"] == provider_id:
+            provider.update(overrides)
+    return build_catalog(pricing, SYNTHETIC_TIERS)
 
 
 LineFactory = Callable[..., WorkloadLine]
