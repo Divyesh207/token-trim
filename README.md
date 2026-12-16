@@ -4,7 +4,7 @@ TokenTrim is a free LLM API cost optimizer. An engineer or founder describes the
 
 Built for the Credex Web Development Internship, Round 1 (the brief's fictional client is **Meterline**, which sells committed-use LLM capacity).
 
-> **Status (2026-12-16):** Phase 1 — repository, tooling, CI and deployment skeleton. The cost optimizer itself is not built yet. This README is updated as each phase lands.
+> **Status (2026-12-16):** Phase 2 done: source-cited pricing catalogue (6 providers, 36 models), quality tiers, and the deterministic cost engine behind `POST /api/estimate`. There is no user interface yet (Phase 3). This README is updated as each phase lands.
 
 - **Live URL:** https://token-trim-woad.vercel.app (Phase 1 placeholder page + `/api/health`)
 - **Demo video:** _not recorded yet_
@@ -26,6 +26,13 @@ cd frontend
 npm install
 npm run dev
 ```
+
+### API (Phase 2)
+
+- `GET /api/models`: the model catalogue with list prices
+- `POST /api/estimate`: run the cost engine on `{ "lines": [ ... ] }`. Interactive docs are at `http://127.0.0.1:8000/api/docs` when running locally.
+
+After changing `backend/app/data/pricing.json`, regenerate the pricing doc with `cd backend && uv run python scripts/gen_pricing_sources.py`.
 
 ### Checks (the same ones CI runs)
 
@@ -56,7 +63,21 @@ The repo deploys to Vercel as one project: the Vite build is served statically f
 
 ## Decisions
 
-_Five trade-offs with reasons — written as they are made during the week._
+Trade-offs, recorded as they're made. The README will keep the five strongest at submission.
+
+1. **Prices live in versioned JSON in the repo, not in the database.**
+   - Every price gets code review, a cited URL and CI checks, and PRICING_SOURCES.md is generated from the same file.
+   - The cost is that a price change needs a deploy. That's acceptable when prices change a few times a month, and stored reports record which `pricing_version` they used.
+2. **Downgrade and routing are alternatives, not stacked.**
+   - Routing an "easy share" away from a model we've already told you to drop would count the same requests twice.
+   - The engine prices keep / switch / route in full and picks the cheapest, rather than adding up separate lever estimates.
+3. **The cache hit rate is estimated from request volume, not assumed.**
+   - A flat "80% hit rate" would invent savings for low-traffic workloads, especially with providers that charge a cache-write premium.
+   - The engine treats arrivals as random over a 30-day month and declines caching when it would cost more.
+4. **We'd rather miss a saving than recommend a model we can't defend.**
+   - Cheap models with no benchmark score on the sources we used (Ministral 3, gpt-oss-20b) can be entered as your current model, but are never recommended.
+5. **Announced price changes inside the launch window are applied now.**
+   - Gemini 3.8 Flash doubles on 1 Jan 2027, and Gemini 4 cache writes start costing extra on 12 Jan 2027. A report someone reads in January would be wrong otherwise.
 
 ## Project documents
 
