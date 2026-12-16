@@ -1,6 +1,6 @@
 # Architecture
 
-> Living document. Sections marked _planned_ describe the design we're building toward. They are updated to match the code as each phase lands. Built so far: deployment skeleton (Phase 1) and pricing catalogue + cost engine (Phase 2).
+> Living document. Sections marked _planned_ describe the design we're building toward. They are updated to match the code as each phase lands. Built so far: deployment skeleton (Phase 1), pricing catalogue + cost engine (Phase 2), and the landing page, workload form and results dashboard (Phase 3).
 
 ## System diagram
 
@@ -17,15 +17,16 @@ flowchart LR
 
 ## Data flow
 
-1. **Input** _(Phase 3)_. The visitor fills workload lines manually, or types a plain-English description. Form state is kept in `localStorage` so it survives reloads.
+1. **Input** _(built)_. The visitor fills in workload lines manually; the plain-English box arrives in Phase 4. The form is validated in the browser with the same limits as the API. Its state is written to `localStorage` on every change, so it survives reloads.
 2. **Intake, optional AI** _(Phase 4)_.
    - `POST /api/intake` runs the request through a per-IP rate limit, then an input length cap, then the daily spend cap, before calling Groq for JSON output.
    - The output is validated against a Pydantic schema.
    - Valid lines come back with a flag on each inferred field. The user reviews and edits them before anything is calculated.
    - Any failure returns a clear error, and the UI falls back to the manual form.
 3. **Cost engine** _(built)_. `POST /api/estimate` validates the workload and runs `optimize_workload`. It is deterministic Python over the catalogue: no LLM and no storage.
-4. **Report** _(Phase 5)_. `POST /api/reports` stores a snapshot of the engine result plus `pricing_version`, so a shared link never changes when prices do.
-5. **Lead capture and sharing** _(Phase 5)_. Email capture happens after results are shown. `/r/{slug}` is served as HTML with per-report Open Graph tags, and `/og/{slug}.png` is generated on the server.
+4. **Results** _(built)_. The latest report is kept in `localStorage` and rendered at `/results`.
+5. **Saved report** _(Phase 5)_. `POST /api/reports` stores a snapshot of the engine result plus `pricing_version`, so a shared link never changes when prices do.
+6. **Lead capture and sharing** _(Phase 5)_. Email capture happens after results are shown. `/r/{slug}` is served as HTML with per-report Open Graph tags, and `/og/{slug}.png` is generated on the server.
 
 ## The cost engine (`backend/app/engine/`)
 
@@ -73,6 +74,21 @@ With a 5-minute lifetime, 1,000 requests a month gives about an 11% hit rate, an
 - A candidate must fit `input + output` tokens in its context window, and its output limit when that's known.
 - The top three options are the eligible models ranked by optimised monthly cost. Ties go to the user's current provider, because that's the easier migration. The recommended switch is always option #1.
 - Every reason and trade-off sentence is a deterministic template. The LLM never writes recommendations.
+
+## The frontend (`frontend/src/`)
+
+| Path | Responsibility |
+|---|---|
+| `pages/` | `LandingPage` (in the main bundle); `AuditPage`, `ResultsPage` and `NotFoundPage` are lazy-loaded with `React.lazy`, so the landing page stays light for Lighthouse. |
+| `features/workload/` | Form model (`draft.ts`: string-backed fields, validation mirroring the API, the brief's example), `LineEditor`, and the `useWorkloadDraft` autosave hook. |
+| `features/results/` | Lever chart (one stacked bar plus an accessible table), per-line cards with the top-3 alternatives, and the verdict banners (Meterline above $1,000/month, "already efficient" below $50). |
+| `lib/` | Typed API client with timeouts and readable errors, `localStorage` helpers that ignore corrupt data, formatting, and TypeScript mirrors of the API types. |
+| `components/` | Layout (skip link, header, footer), small UI primitives, scroll handling. |
+
+Design choices:
+- **No component or chart library.** Tailwind plus one hand-built SVG/CSS bar keeps the JS small: 87 KB gzipped for the landing page, about 4 KB more each for the form and results.
+- **The chart is a stacked bar of today's spend**, split into what's still spent and what each lever removes. It has a real `<table>` beside it, so screen readers get the same numbers.
+- **Number fields are text inputs with `inputMode="numeric"`**, so "40,000" with a comma is accepted and validated, rather than relying on browser-specific `type="number"` behaviour.
 
 ## Why this stack
 

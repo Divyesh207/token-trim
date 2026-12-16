@@ -4,9 +4,9 @@ TokenTrim is a free LLM API cost optimizer. An engineer or founder describes the
 
 Built for the Credex Web Development Internship, Round 1 (the brief's fictional client is **Meterline**, which sells committed-use LLM capacity).
 
-> **Status (2026-12-16):** Phase 2 done: source-cited pricing catalogue (6 providers, 36 models), quality tiers, and the deterministic cost engine behind `POST /api/estimate`. There is no user interface yet (Phase 3). This README is updated as each phase lands.
+> **Status (2026-12-16):** Phases 1–3 done: source-cited pricing catalogue (6 providers, 36 models), the deterministic cost engine, and the web app (landing page, multi-line workload form that survives reloads, results dashboard). Still to come: plain-English AI intake (Phase 4), and saved/shareable reports with email capture (Phase 5). This README is updated as each phase lands.
 
-- **Live URL:** https://token-trim-woad.vercel.app (Phase 1 placeholder page + `/api/health`)
+- **Live URL:** https://token-trim-woad.vercel.app
 - **Demo video:** _not recorded yet_
 - **Screenshots:** _added in Phase 6_ (`docs/screenshots/`)
 

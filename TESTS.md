@@ -2,7 +2,7 @@
 
 This file lists every automated test, what it covers, and how to run it. CI runs all of them on every push to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-**Totals:** 37 test functions in 6 backend files, plus 5 frontend tests. One parametrised backend test runs 7 cases, so pytest reports **42** backend results. All pass as of 2026-12-16.
+**Totals:** 42 backend results (37 test functions in 6 files; one parametrised test runs 7 cases) and 26 frontend tests in 7 files. All pass as of 2026-12-16.
 
 Brief requirements:
 - **At least 5 cost-engine tests, including one proving no double-counting:** 31 engine test results (B1–B31). Double-counting is covered by B13 and B14.
@@ -73,15 +73,32 @@ The engine maths tests use a small **synthetic catalogue** with round-number pri
 | B41 | `test_health_returns_ok_and_version` | `/api/health` |
 | B42 | `test_unknown_api_route_is_404` | Unknown routes return 404 |
 
-## Frontend (`frontend/src/lib/format.test.ts`)
+## Frontend (Vitest + Testing Library, `frontend/src/`)
 
-| # | Test | Covers |
-|---|---|---|
-| F1 | uses whole dollars for large amounts | Currency formatting ≥ $100 |
-| F2 | keeps cents for small amounts | Currency formatting < $100 |
-| F3 | renders a dash for non-finite input | NaN/Infinity guard |
-| F4 | compacts large counts | 40000 → "40K" |
-| F5 | rounds shares to whole percents | 0.354 → "35%" |
+| # | File | Test | Covers |
+|---|---|---|---|
+| F1–F5 | `lib/format.test.ts` | currency, compact count and percent formatting | Headline number formatting, NaN guard |
+| F6 | `lib/format.test.ts` | shows at least two and at most four decimals | Per-1M-token price labels |
+| F7 | `features/workload/draft.test.ts` | converts a valid draft into an API line | Form → API mapping, thousands separators, % → share |
+| F8 | `features/workload/draft.test.ts` | reports every missing required field | Required-field validation |
+| F9 | `features/workload/draft.test.ts` | rejects decimals, zero and values above the backend limits | Client validation mirrors backend limits |
+| F10 | `features/workload/draft.test.ts` | the built-in example is valid | "Try an example" always works |
+| F11 | `features/workload/draft.test.ts` | accepts a real draft and rejects tampered data | Guards on data read back from localStorage |
+| F12 | `lib/storage.test.ts` | round-trips the form state so it survives a reload | **Form state persists across reloads** (brief requirement) |
+| F13 | `lib/storage.test.ts` | ignores corrupt JSON and drops malformed lines | Corrupt storage never crashes the form |
+| F14 | `lib/storage.test.ts` | stores the last report for the results page | Report hand-off to /results |
+| F15 | `lib/storage.test.ts` | returns null when nothing usable is stored | Empty and invalid stored report |
+| F16 | `features/results/levers.test.ts` | splits today's spend into remaining spend plus each lever | Chart segments sum to current spend |
+| F17 | `features/results/levers.test.ts` | returns nothing for a zero-spend workload | Chart edge case |
+| F18 | `lib/api.test.ts` | reads FastAPI string and validation-list errors | API error messages shown to users |
+| F19 | `lib/api.test.ts` | throws ApiError with the server message on 422 | Server validation errors surface |
+| F20 | `lib/api.test.ts` | turns a network failure into a readable message | Offline / unreachable API |
+| F21 | `pages/ResultsPage.test.tsx` | asks the visitor to start an audit when there is no report | Empty state |
+| F22 | `pages/ResultsPage.test.tsx` | shows headline numbers, the recommendation and the alternatives | Results page content |
+| F23 | `pages/ResultsPage.test.tsx` | surfaces Meterline prominently above $1,000/month | High-savings verdict |
+| F24 | `pages/ResultsPage.test.tsx` | says honestly when the setup is already efficient | Under-$50 verdict |
+| F25 | `pages/AuditPage.test.tsx` | blocks submission and lists errors when required fields are empty | No API call on invalid input; aria-invalid set |
+| F26 | `pages/AuditPage.test.tsx` | loads the example and saves edits to localStorage as the visitor types | Example loading and autosave |
 
 ## Still to come
 
