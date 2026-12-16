@@ -4,6 +4,7 @@ import type { WorkloadReport } from './types'
 
 const DRAFT_KEY = 'tokentrim:draft:v1'
 const REPORT_KEY = 'tokentrim:report:v1'
+const INTAKE_KEY = 'tokentrim:intake:v1'
 
 function read(key: string): unknown {
   try {
@@ -56,4 +57,14 @@ export function loadReport(): SavedReport | null {
 
 export function saveReport(report: WorkloadReport): void {
   write(REPORT_KEY, { report, createdAt: new Date().toISOString() })
+}
+
+/** The plain-English description, kept so a reload doesn't lose it. */
+export function loadIntakeText(): string {
+  const data = read(INTAKE_KEY)
+  return typeof data === 'string' ? data.slice(0, 2_000) : ''
+}
+
+export function saveIntakeText(text: string): void {
+  write(INTAKE_KEY, text)
 }

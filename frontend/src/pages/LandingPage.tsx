@@ -29,7 +29,7 @@ const STEPS = [
 const FAQ = [
   {
     q: 'Is my data stored?',
-    a: 'Not when you run an estimate: your workload is calculated and returned, and the draft stays in your own browser. Nothing is saved on our side unless you choose to save or share a report.',
+    a: 'Not when you run an estimate: your workload is calculated and returned, and the draft stays in your own browser. If you use the plain-English box, that text is sent to Groq to fill in the form and is not stored by us; for rate limiting we keep only a salted hash of your IP address. Nothing else is saved unless you choose to save or share a report.',
   },
   {
     q: 'How accurate is this?',

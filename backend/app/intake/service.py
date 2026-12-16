@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 
 from pydantic import ValidationError
 
@@ -103,10 +104,10 @@ def run_intake(
     actual = call_cost_usd(catalog, completion.prompt_tokens, completion.completion_tokens)
     if completion.prompt_tokens > 0:
         store.adjust_spend(day, actual - reserved)
-    return parse_extraction(completion.content, catalog)
+    return parse_extraction(completion.content, catalog, description)
 
 
-def parse_extraction(content: str, catalog: Catalog) -> IntakeResponse:
+def parse_extraction(content: str, catalog: Catalog, description: str = "") -> IntakeResponse:
     """Validate raw LLM output against the schema, then clean each line for the review form."""
     try:
         extraction = Extraction.model_validate(json.loads(content))
@@ -123,7 +124,7 @@ def parse_extraction(content: str, catalog: Catalog) -> IntakeResponse:
             "does and roughly how many calls a month, or fill in the form."
         )
     return IntakeResponse(
-        lines=[clean_line(line, catalog, warnings) for line in lines],
+        lines=[clean_line(line, catalog, warnings, numbers_in(description), description) for line in lines],
         warnings=warnings,
         llm_model=INTAKE_MODEL_API_ID,
     )
@@ -136,10 +137,46 @@ _NUMBER_LIMITS: dict[LineFieldName, int] = {
 }
 
 
-def clean_line(line: ExtractedLine, catalog: Catalog, warnings: list[str]) -> IntakeLine:
+_NUMBER = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(%|(?:k|m|b|thousand|million|billion)\b)?", re.IGNORECASE)
+_SCALE = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "b": 1e9, "billion": 1e9, "%": 0.01}
+
+
+def numbers_in(text: str) -> set[float]:
+    """Every number written in the text, with k/M/B and % suffixes applied ("40k" -> 40000)."""
+    found: set[float] = set()
+    for digits, suffix in _NUMBER.findall(text):
+        try:
+            value = float(digits.replace(",", ""))
+        except ValueError:
+            continue
+        found.add(value * _SCALE.get(suffix.lower(), 1.0) if suffix else value)
+    return found
+
+
+def _written(value: float, numbers: set[float]) -> bool:
+    return any(math.isclose(value, n, rel_tol=1e-9, abs_tol=1e-9) for n in numbers)
+
+
+def clean_line(
+    line: ExtractedLine,
+    catalog: Catalog,
+    warnings: list[str],
+    written: set[float] | None = None,
+    description: str = "",
+) -> IntakeLine:
     label = line.label.strip()[:80] or None
     name = label or "a workload"
     stated: set[str] = {name for name in line.stated if name in LINE_FIELDS}
+    # Don't take the model's word for "stated": a number counts only if the user wrote it, and a
+    # model only if what they wrote is in the text. Converted or estimated values stay marked.
+    if written is not None:
+        for field in (*LINE_FIELDS[1:4], *LINE_FIELDS[6:]):  # the five numeric fields
+            claimed: float | None = getattr(line, field)
+            if field in stated and (claimed is None or not _written(claimed, written)):
+                stated.discard(field)
+        mention = (line.model_mentioned or "").strip().lower()
+        if "model_id" in stated and (not mention or mention not in description.lower()):
+            stated.discard("model_id")
     missing: list[LineFieldName] = []
     dropped: set[LineFieldName] = set()
 

@@ -2,7 +2,7 @@
 
 This file lists every automated test, what it covers, and how to run it. CI runs all of them on every push to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-**Totals:** 70 backend results (59 test functions in 7 files; two parametrised tests run 7 cases each) and 26 frontend tests in 7 files. All pass as of 2026-12-17.
+**Totals:** 71 backend results (60 test functions in 7 files; two parametrised tests run 7 cases each) and 33 frontend tests in 7 files. All pass as of 2026-12-17.
 
 Brief requirements:
 - **At least 5 cost-engine tests, including one proving no double-counting:** 31 engine test results (B1–B31). Double-counting is covered by B13 and B14.
@@ -84,28 +84,29 @@ The engine maths tests use a small **synthetic catalogue** with round-number pri
 
 ## Backend: AI intake and abuse protection (`backend/tests/intake/test_intake.py`)
 
-The LLM is replaced with a fake that returns canned replies, so these tests check how our code handles good, broken and hostile model output without calling Groq. The brief asks for at least 2 LLM-output validation tests: B47–B56 cover it.
+The LLM is replaced with a fake that returns canned replies, so these tests check how our code handles good, broken and hostile model output without calling Groq. The brief asks for at least 2 LLM-output validation tests: B47–B57 cover it.
 
 | # | Test | What it proves |
 |---|---|---|
 | B47 | `test_valid_output_becomes_review_lines_with_inferred_fields_marked` | **LLM output:** a valid reply becomes form lines; fields the user didn't state are marked inferred |
 | B48–B54 | `test_malformed_output_is_rejected_and_the_user_falls_back_to_the_form[...]` (7 cases) | **LLM output:** not JSON, markdown-wrapped JSON, wrong type, value outside an enum, extra field, missing fields, wrong top-level key: all rejected with `ai_invalid_output` |
 | B55 | `test_out_of_range_values_and_unknown_models_are_dropped_for_the_user_to_fill` | **LLM output:** an unknown model id, zero requests, a 50M-token prompt and a 1.7 share are emptied and listed as missing, never passed on; junk names in `stated` are ignored |
-| B56 | `test_empty_extraction_returns_a_helpful_warning_not_an_error` | **LLM output:** no workload found gives a hint, not an error |
-| B57 | `test_more_than_twenty_lines_are_truncated` | **LLM output:** at most 20 lines, with a warning |
-| B58 | `test_parse_extraction_raises_on_invalid_json` | Parser rejects truncated JSON |
-| B59 | `test_llm_timeout_falls_back_and_keeps_the_reservation` | Timeout gives `ai_failed`; the possibly billed reservation stays in the ledger |
-| B60 | `test_llm_refusal_releases_the_reservation` | A call Groq refused doesn't count against the cap |
-| B61 | `test_successful_call_settles_to_its_real_cost` | The ledger is corrected to the real token cost at the catalogue's list price |
-| B62 | `test_daily_spend_cap_blocks_calls_before_reaching_the_llm` | When the cap is reached: `503 daily_cap_reached`, and the LLM is never called |
-| B63 | `test_rate_limit_per_ip` | 6th request in a minute gets `429` with `Retry-After`; other IPs are unaffected |
-| B64 | `test_input_length_is_capped` | Over 2,000 or under 15 characters: `422`, no LLM call |
-| B65 | `test_ai_switched_off_returns_unavailable` | AI off: `503 ai_unavailable` (the form still works) |
-| B66 | `test_production_without_a_database_fails_closed` | Production with no database has no store, so the intake is off rather than uncapped |
-| B67 | `test_memory_store_spend_cap_is_never_exceeded` | Reservations stop at the cap |
-| B68 | `test_groq_schema_rejection_is_reported_as_invalid_output` | Groq's `400 json_validate_failed` is treated as invalid output |
-| B69 | `test_json_schema_matches_the_pydantic_model` | The schema sent to the LLM and the validator agree field for field |
-| B70 | `test_prompts_doc_quotes_the_live_prompt` | PROMPTS.md contains the prompt the code sends |
+| B56 | `test_stated_values_must_appear_in_the_users_text` | **LLM output:** the model can't mark a converted or invented number as "stated". A number counts only if it's written in the description (40k, 3,000, 70%) |
+| B57 | `test_empty_extraction_returns_a_helpful_warning_not_an_error` | **LLM output:** no workload found gives a hint, not an error |
+| B58 | `test_more_than_twenty_lines_are_truncated` | **LLM output:** at most 20 lines, with a warning |
+| B59 | `test_parse_extraction_raises_on_invalid_json` | Parser rejects truncated JSON |
+| B60 | `test_llm_timeout_falls_back_and_keeps_the_reservation` | Timeout gives `ai_failed`; the possibly billed reservation stays in the ledger |
+| B61 | `test_llm_refusal_releases_the_reservation` | A call Groq refused doesn't count against the cap |
+| B62 | `test_successful_call_settles_to_its_real_cost` | The ledger is corrected to the real token cost at the catalogue's list price |
+| B63 | `test_daily_spend_cap_blocks_calls_before_reaching_the_llm` | When the cap is reached: `503 daily_cap_reached`, and the LLM is never called |
+| B64 | `test_rate_limit_per_ip` | 6th request in a minute gets `429` with `Retry-After`; other IPs are unaffected |
+| B65 | `test_input_length_is_capped` | Over 2,000 or under 15 characters: `422`, no LLM call |
+| B66 | `test_ai_switched_off_returns_unavailable` | AI off: `503 ai_unavailable` (the form still works) |
+| B67 | `test_production_without_a_database_fails_closed` | Production with no database has no store, so the intake is off rather than uncapped |
+| B68 | `test_memory_store_spend_cap_is_never_exceeded` | Reservations stop at the cap |
+| B69 | `test_groq_schema_rejection_is_reported_as_invalid_output` | Groq's `400 json_validate_failed` is treated as invalid output |
+| B70 | `test_json_schema_matches_the_pydantic_model` | The schema sent to the LLM and the validator agree field for field |
+| B71 | `test_prompts_doc_quotes_the_live_prompt` | PROMPTS.md contains the prompt the code sends |
 
 Not covered by automated tests: `PostgresStore` SQL runs only against a real database. It's checked by hand against Neon once the database is connected (see BUILD_LOG.md).
 
@@ -135,6 +136,13 @@ Not covered by automated tests: `PostgresStore` SQL runs only against a real dat
 | F24 | `pages/ResultsPage.test.tsx` | says honestly when the setup is already efficient | Under-$50 verdict |
 | F25 | `pages/AuditPage.test.tsx` | blocks submission and lists errors when required fields are empty | No API call on invalid input; aria-invalid set |
 | F26 | `pages/AuditPage.test.tsx` | loads the example and saves edits to localStorage as the visitor types | Example loading and autosave |
+| F27 | `features/workload/draft.test.ts` | maps AI fields to form fields, leaving missing ones empty and marking guesses | AI intake line → form line; missing fields still block Calculate |
+| F28 | `features/workload/draft.test.ts` | drops the AI guess mark once the user edits that field | Edited values stop being "AI guess" |
+| F29 | `features/workload/draft.test.ts` | rejects stored drafts with unknown inferred fields | Tampered localStorage is ignored |
+| F30 | `lib/api.test.ts` | surfaces the server code and message so the page can fall back to the form | Intake errors keep their code |
+| F31 | `lib/api.test.ts` | reads {code, message} error bodies | Error parsing |
+| F32 | `pages/AuditPage.test.tsx` | fills the form from the AI intake, marks guesses, and can undo | Intake → review → undo flow |
+| F33 | `pages/AuditPage.test.tsx` | keeps the manual form usable with a clear message when the AI is unavailable | Fallback when the AI is off or capped |
 
 ## Still to come
 

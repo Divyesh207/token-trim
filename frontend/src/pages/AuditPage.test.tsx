@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CatalogResponse } from '../lib/types'
+import type { CatalogResponse, IntakeResponse } from '../lib/types'
 import { AuditPage } from './AuditPage'
 
 const catalog: CatalogResponse = {
@@ -28,6 +28,38 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
+const intake: IntakeResponse = {
+  llm_model: 'openai/gpt-oss-120b',
+  warnings: [],
+  lines: [
+    {
+      label: 'Support bot',
+      model_mentioned: 'GPT-4o',
+      model_id: 'gpt-4o',
+      requests_per_month: 40_000,
+      avg_input_tokens: 3_000,
+      avg_output_tokens: 300,
+      task_type: 'chat',
+      quality: 'good_enough',
+      cached_prefix_share: 0.7,
+      batchable_share: 0,
+      inferred: ['avg_input_tokens', 'avg_output_tokens'],
+      missing: [],
+      note: 'Assumed a long system prompt.',
+    },
+  ],
+}
+
+/** fetch mock: the catalogue for /api/models, the given response for /api/intake. */
+function mockApi(intakeResponse: Response) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => (url === '/api/intake' ? intakeResponse : new Response(JSON.stringify(catalog), { status: 200 }))),
+  )
+}
+
+const DESCRIPTION = 'Support bot on GPT-4o, about 40k chats a month.'
+
 function renderPage(path = '/audit') {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -51,5 +83,34 @@ describe('AuditPage', () => {
     expect(names).toHaveLength(2)
     fireEvent.change(names[0], { target: { value: 'Renamed bot' } })
     expect(window.localStorage.getItem('tokentrim:draft:v1')).toContain('Renamed bot')
+  })
+
+  it('fills the form from the AI intake, marks guesses, and can undo', async () => {
+    mockApi(new Response(JSON.stringify(intake), { status: 200 }))
+    renderPage()
+    await screen.findByRole('button', { name: /calculate my savings/i })
+    fireEvent.change(screen.getByLabelText(/workload description/i), { target: { value: DESCRIPTION } })
+    fireEvent.click(screen.getByRole('button', { name: /fill in the form for me/i }))
+    expect(await screen.findByText(/filled in 1 workload/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/^name/i)).toHaveValue('Support bot')
+    expect(screen.getByLabelText(/requests per month/i)).toHaveValue('40000')
+    expect(screen.getByLabelText(/avg input tokens.*ai guess/i)).toHaveValue('3000')
+    expect(screen.getByLabelText(/^requests per month$/i)).toBeInTheDocument() // stated: no guess mark
+    expect(screen.getByText(/assumed a long system prompt/i)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /undo/i }))
+    expect(screen.getByLabelText(/^name/i)).toHaveValue('')
+  })
+
+  it('keeps the manual form usable with a clear message when the AI is unavailable', async () => {
+    const body = { detail: { code: 'daily_cap_reached', message: "Today's AI budget is used up. The form below works the same." } }
+    mockApi(new Response(JSON.stringify(body), { status: 503 }))
+    renderPage()
+    await screen.findByRole('button', { name: /calculate my savings/i })
+    fireEvent.change(screen.getByLabelText(/workload description/i), { target: { value: DESCRIPTION } })
+    fireEvent.click(screen.getByRole('button', { name: /fill in the form for me/i }))
+    expect(await screen.findByText(/today's ai budget is used up/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/current model/i)).toBeEnabled()
+    expect(screen.getByRole('button', { name: /calculate my savings/i })).toBeEnabled()
   })
 })

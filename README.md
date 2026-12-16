@@ -4,7 +4,12 @@ TokenTrim is a free LLM API cost optimizer. An engineer or founder describes the
 
 Built for the Credex Web Development Internship, Round 1 (the brief's fictional client is **Meterline**, which sells committed-use LLM capacity).
 
-> **Status (2026-12-16):** Phases 1–3 done: source-cited pricing catalogue (6 providers, 36 models), the deterministic cost engine, and the web app (landing page, multi-line workload form that survives reloads, results dashboard). Still to come: plain-English AI intake (Phase 4), and saved/shareable reports with email capture (Phase 5). This README is updated as each phase lands.
+> **Status (2026-12-17):** Phases 1–4 done:
+> - source-cited pricing catalogue (6 providers, 36 models) and the deterministic cost engine
+> - the web app: landing page, multi-line workload form that survives reloads, results dashboard
+> - the plain-English AI intake (Groq gpt-oss-120b, schema-validated, with per-IP rate limits and a hard daily spend cap)
+>
+> Still to come: saved and shareable reports with email capture (Phase 5). This README is updated as each phase lands.
 
 - **Live URL:** https://token-trim-woad.vercel.app
 - **Demo video:** _not recorded yet_
@@ -27,10 +32,13 @@ npm install
 npm run dev
 ```
 
-### API (Phase 2)
+### API
 
 - `GET /api/models`: the model catalogue with list prices
-- `POST /api/estimate`: run the cost engine on `{ "lines": [ ... ] }`. Interactive docs are at `http://127.0.0.1:8000/api/docs` when running locally.
+- `POST /api/estimate`: run the cost engine on `{ "lines": [ ... ] }`
+- `POST /api/intake`: turn `{ "description": "..." }` (15–2,000 characters) into form lines for review. It's the only endpoint that calls an LLM, and it's rate-limited and spend-capped. It needs `GROQ_API_KEY`; locally, limits are kept in memory, and in production without `DATABASE_URL` it's switched off. See [ARCHITECTURE.md](ARCHITECTURE.md#ai-intake-and-abuse-protection).
+
+Interactive docs are at `http://127.0.0.1:8000/api/docs` when running locally.
 
 After changing `backend/app/data/pricing.json`, regenerate the pricing doc with `cd backend && uv run python scripts/gen_pricing_sources.py`.
 
@@ -41,7 +49,7 @@ cd backend  && uv run ruff check . && uv run ruff format --check . && uv run myp
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-If `uv` fails with `invalid peer certificate: UnknownIssuer` (antivirus or proxy TLS inspection), set `UV_SYSTEM_CERTS=1`.
+If `uv` fails with `invalid peer certificate: UnknownIssuer` (antivirus or proxy TLS inspection), set `UV_SYSTEM_CERTS=1`. For the same reason, set `HTTP_SYSTEM_CERTS=true` if the intake can't reach Groq locally.
 
 ### Environment variables
 
@@ -51,11 +59,13 @@ See [`backend/.env.example`](backend/.env.example). In production they are set i
 |---|---|
 | `APP_ENV` | `development` / `production` (production hides the API docs) |
 | `PUBLIC_BASE_URL` | Absolute site URL, used in share links and OG tags |
-| `DATABASE_URL` | Neon Postgres pooled connection string |
+| `DATABASE_URL` | Neon Postgres pooled connection string (rate limits and the LLM spend ledger). Without it, production switches the AI intake off |
 | `GROQ_API_KEY` | Groq key for the plain-English intake |
+| `AI_INTAKE_ENABLED` | `false` switches the AI intake off without a deploy; the form keeps working |
+| `HTTP_SYSTEM_CERTS` | `true` to verify TLS against the OS certificate store (local machines behind TLS inspection) |
 | `RESEND_API_KEY` | Resend key for the report email |
 | `IP_HASH_SALT` | Salt for hashing visitor IPs before storage |
-| `LLM_DAILY_CAP_USD` | Hard daily cap on estimated LLM spend (≤ 5) |
+| `LLM_DAILY_CAP_USD` | Hard daily cap on LLM spend in USD, default 1, maximum 5 |
 
 ### Deploy
 

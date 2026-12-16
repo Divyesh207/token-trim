@@ -1,13 +1,19 @@
 """Runtime configuration, read from environment variables (never from the repo)."""
 
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    # backend/.env, wherever the process starts from. Real environment variables take priority.
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore"
+    )
 
     app_env: str = Field(default="development", description="development | test | production")
     public_base_url: str = Field(default="http://localhost:5173")

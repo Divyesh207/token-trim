@@ -4,9 +4,10 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { Button, Spinner } from '../components/ui'
 import { estimateWorkload, fetchCatalog } from '../lib/api'
 import { saveReport } from '../lib/storage'
-import type { ModelSummary, WorkloadLineInput } from '../lib/types'
-import { LIMITS, validateLine } from '../features/workload/draft'
-import type { LineErrors } from '../features/workload/draft'
+import type { IntakeResponse, ModelSummary, WorkloadLineInput } from '../lib/types'
+import { IntakePanel } from '../features/intake/IntakePanel'
+import { draftFromIntake, LIMITS, validateLine } from '../features/workload/draft'
+import type { LineDraft, LineErrors } from '../features/workload/draft'
 import { LineEditor } from '../features/workload/LineEditor'
 import { useWorkloadDraft } from '../features/workload/useWorkloadDraft'
 
@@ -21,6 +22,8 @@ export function AuditPage() {
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const summaryRef = useRef<HTMLDivElement>(null)
+  const filledRef = useRef<HTMLDivElement>(null)
+  const [filled, setFilled] = useState<{ count: number; warnings: string[]; previous: LineDraft[] } | null>(null)
 
   useEffect(() => {
     // The example is loaded once into state; drop the flag so a reload keeps the user's edits.
@@ -72,6 +75,20 @@ export function AuditPage() {
     })
   }
 
+  function onIntake(result: IntakeResponse) {
+    setFilled({ count: result.lines.length, warnings: result.warnings, previous: draft.lines })
+    draft.replaceAll(result.lines.map(draftFromIntake))
+    setErrors({})
+    setSubmitError(null)
+    requestAnimationFrame(() => filledRef.current?.focus())
+  }
+
+  function undoIntake() {
+    if (!filled) return
+    draft.replaceAll(filled.previous)
+    setFilled(null)
+  }
+
   const errorCount = Object.values(errors).reduce((n, e) => n + Object.keys(e).length, 0)
 
   return (
@@ -87,6 +104,34 @@ export function AuditPage() {
         </button>
         .
       </p>
+
+      <div className="mt-6">
+        <IntakePanel onResult={onIntake} />
+      </div>
+
+      <div ref={filledRef} tabIndex={-1} aria-live="polite" className="outline-none">
+        {filled && (
+          <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            <p>
+              <span className="font-semibold">
+                Filled in {filled.count === 1 ? '1 workload' : `${filled.count} workloads`} from your description.
+              </span>{' '}
+              Fields marked <span className="rounded bg-amber-100 px-1 font-medium">AI guess</span> were estimated, and empty fields
+              need you. Check them, then press Calculate.
+            </p>
+            {filled.warnings.length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                {filled.warnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            )}
+            <button type="button" onClick={undoIntake} className="mt-2 font-medium text-amber-950 underline underline-offset-4">
+              Undo and restore my previous form
+            </button>
+          </div>
+        )}
+      </div>
 
       <div ref={summaryRef} tabIndex={-1} aria-live="polite" className="mt-6 outline-none">
         {errorCount > 0 && (

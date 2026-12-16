@@ -32,7 +32,7 @@ These will be replaced with real quotes, with permission, once real users have t
 ## FAQ
 
 **Is my data stored?**
-Not when you run an estimate: your workload is calculated and returned, and the draft stays in your own browser. Nothing is saved on our side unless you choose to save or share a report.
+Not when you run an estimate: your workload is calculated and returned, and the draft stays in your own browser. If you use the plain-English box, that text is sent to Groq to fill in the form and is not stored by us; for rate limiting we keep only a salted hash of your IP address. Nothing else is saved unless you choose to save or share a report.
 
 **How accurate is this?**
 The arithmetic is exact for the numbers you enter, using list prices read from each provider's official page on 16 Dec 2026. Your real bill will differ by as much as your averages and traffic patterns do. Assumptions (cache hit rate, routing share) are shown on every report.

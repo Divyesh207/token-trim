@@ -123,3 +123,36 @@ export interface WorkloadReport {
   lever_order: string[]
   assumptions: string[]
 }
+
+/** Field names the AI intake can fill (backend names). */
+export type IntakeFieldName =
+  | 'model_id'
+  | 'requests_per_month'
+  | 'avg_input_tokens'
+  | 'avg_output_tokens'
+  | 'task_type'
+  | 'quality'
+  | 'cached_prefix_share'
+  | 'batchable_share'
+
+export interface IntakeLine {
+  label: string | null
+  model_mentioned: string | null
+  model_id: string | null
+  requests_per_month: number | null
+  avg_input_tokens: number | null
+  avg_output_tokens: number | null
+  task_type: TaskType
+  quality: QualityRequirement
+  cached_prefix_share: number
+  batchable_share: number
+  inferred: IntakeFieldName[]
+  missing: IntakeFieldName[]
+  note: string | null
+}
+
+export interface IntakeResponse {
+  lines: IntakeLine[]
+  warnings: string[]
+  llm_model: string
+}

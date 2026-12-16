@@ -152,6 +152,36 @@ def test_out_of_range_values_and_unknown_models_are_dropped_for_the_user_to_fill
     assert any("GPT-9 Ultra" in w for w in body["warnings"])
 
 
+def test_stated_values_must_appear_in_the_users_text() -> None:
+    """The model can't mark a converted or invented number as 'stated': we check the text ourselves."""
+    description = (
+        "Support bot on GPT-4o, about 40k chats a month, 70% of the prompt is shared. "
+        "Tags 200k tickets nightly."
+    )
+    content = json.dumps(
+        {
+            "lines": [
+                llm_line(
+                    stated=["model_id", "requests_per_month", "cached_prefix_share", "avg_input_tokens"]
+                ),
+                llm_line(
+                    label="Tagging",
+                    model_mentioned="Claude",  # not in the text
+                    requests_per_month=6_000_000,  # 200k x 30: converted, not written
+                    stated=["model_id", "requests_per_month"],
+                ),
+            ]
+        }
+    )
+    bot, tagging = parse_extraction(content, load_catalog(), description).lines
+    assert "requests_per_month" not in bot.inferred  # "40k" is in the text
+    assert "cached_prefix_share" not in bot.inferred  # "70%" is in the text
+    assert "model_id" not in bot.inferred  # "GPT-4o" is in the text
+    assert "avg_input_tokens" in bot.inferred  # 3,000 was never written
+    assert "requests_per_month" in tagging.inferred
+    assert "model_id" in tagging.inferred
+
+
 def test_empty_extraction_returns_a_helpful_warning_not_an_error() -> None:
     result = parse_extraction(json.dumps({"lines": []}), load_catalog())
     assert result.lines == []

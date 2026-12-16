@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { formatPrice } from '../../lib/format'
 import type { ModelSummary } from '../../lib/types'
 import { QUALITY_LABELS, QUALITY_REQUIREMENTS, TASK_LABELS, TASK_TYPES } from '../../lib/types'
-import type { LineDraft, LineErrors } from './draft'
+import type { DraftField, LineDraft, LineErrors } from './draft'
 
 const inputClass =
   'mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-brand-600 focus:outline-2 focus:outline-brand-600/30 aria-[invalid=true]:border-red-500'
@@ -12,6 +12,16 @@ const QUALITY_HINTS = {
   good_enough: 'Tier 1 or 2',
   cheapest: 'Any tier rated for the task',
 } as const
+
+/** Marks a value the AI estimated. It is part of the label, so screen readers announce it with the field. */
+function AiGuess({ show }: { show: boolean }) {
+  if (!show) return null
+  return (
+    <span className="ml-2 inline-block rounded bg-amber-100 px-1.5 py-0.5 align-middle text-xs font-medium text-amber-900">
+      AI guess<span className="sr-only">, please check</span>
+    </span>
+  )
+}
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null
@@ -48,6 +58,7 @@ export function LineEditor({ index, draft, errors, models, canRemove, onChange, 
   const id = (name: string) => `${uid}-${name}`
   const selected = models.find((m) => m.id === draft.modelId)
   const invalid = (field: keyof LineErrors) => (errors[field] ? true : undefined)
+  const guessed = (field: DraftField) => draft.inferred?.includes(field) ?? false
   const describedBy = (field: keyof LineErrors, hint?: string) =>
     [errors[field] ? id(`${field}-error`) : null, hint ?? null].filter(Boolean).join(' ') || undefined
 
@@ -65,6 +76,12 @@ export function LineEditor({ index, draft, errors, models, canRemove, onChange, 
           </button>
         )}
       </div>
+
+      {draft.aiNote && (
+        <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <span className="font-medium">AI assumption:</span> {draft.aiNote}
+        </p>
+      )}
 
       <div className="mt-4 grid gap-5 sm:grid-cols-2">
         <div>
@@ -84,6 +101,7 @@ export function LineEditor({ index, draft, errors, models, canRemove, onChange, 
         <div>
           <label htmlFor={id('modelId')} className="text-sm font-medium text-slate-700">
             Current model
+            <AiGuess show={guessed('modelId')} />
           </label>
           <select
             id={id('modelId')}
@@ -115,6 +133,7 @@ export function LineEditor({ index, draft, errors, models, canRemove, onChange, 
         <div>
           <label htmlFor={id('requests')} className="text-sm font-medium text-slate-700">
             Requests per month
+            <AiGuess show={guessed('requests')} />
           </label>
           <input
             id={id('requests')}
@@ -133,6 +152,7 @@ export function LineEditor({ index, draft, errors, models, canRemove, onChange, 
         <div>
           <label htmlFor={id('taskType')} className="text-sm font-medium text-slate-700">
             Task type
+            <AiGuess show={guessed('taskType')} />
           </label>
           <select
             id={id('taskType')}
@@ -151,6 +171,7 @@ export function LineEditor({ index, draft, errors, models, canRemove, onChange, 
         <div>
           <label htmlFor={id('inputTokens')} className="text-sm font-medium text-slate-700">
             Avg input tokens per request
+            <AiGuess show={guessed('inputTokens')} />
           </label>
           <input
             id={id('inputTokens')}
@@ -172,6 +193,7 @@ export function LineEditor({ index, draft, errors, models, canRemove, onChange, 
         <div>
           <label htmlFor={id('outputTokens')} className="text-sm font-medium text-slate-700">
             Avg output tokens per request
+            <AiGuess show={guessed('outputTokens')} />
           </label>
           <input
             id={id('outputTokens')}
@@ -189,7 +211,10 @@ export function LineEditor({ index, draft, errors, models, canRemove, onChange, 
       </div>
 
       <fieldset className="mt-6">
-        <legend className="text-sm font-medium text-slate-700">Quality requirement</legend>
+        <legend className="text-sm font-medium text-slate-700">
+          Quality requirement
+          <AiGuess show={guessed('quality')} />
+        </legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-3">
           {QUALITY_REQUIREMENTS.map((q) => (
             <label
@@ -218,6 +243,7 @@ export function LineEditor({ index, draft, errors, models, canRemove, onChange, 
           <div className="flex items-baseline justify-between">
             <label htmlFor={id('prefix')} className="text-sm font-medium text-slate-700">
               Repeated prefix
+              <AiGuess show={guessed('prefixPct')} />
             </label>
             <output htmlFor={id('prefix')} className="text-sm font-semibold tabular-nums text-slate-900">
               {draft.prefixPct}%
@@ -242,6 +268,7 @@ export function LineEditor({ index, draft, errors, models, canRemove, onChange, 
           <div className="flex items-baseline justify-between">
             <label htmlFor={id('batch')} className="text-sm font-medium text-slate-700">
               Can wait up to 24 hours
+              <AiGuess show={guessed('batchPct')} />
             </label>
             <output htmlFor={id('batch')} className="text-sm font-semibold tabular-nums text-slate-900">
               {draft.batchPct}%
