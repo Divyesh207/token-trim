@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCompact, formatPercent, formatUsd } from './format'
+import { formatCompact, formatPercent, formatPrice, formatUsd } from './format'
 
 describe('formatUsd', () => {
   it('uses whole dollars for large amounts', () => {
@@ -19,5 +19,13 @@ describe('formatCompact / formatPercent', () => {
   })
   it('rounds shares to whole percents', () => {
     expect(formatPercent(0.354)).toBe('35%')
+  })
+})
+
+describe('formatPrice', () => {
+  it('shows at least two and at most four decimals', () => {
+    expect(formatPrice(2.5)).toBe('$2.50')
+    expect(formatPrice(0.0375)).toBe('$0.0375')
+    expect(formatPrice(16)).toBe('$16.00')
   })
 })
