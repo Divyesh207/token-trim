@@ -1,0 +1,23 @@
+"""Runtime configuration, read from environment variables (never from the repo)."""
+
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_env: str = Field(default="development", description="development | test | production")
+    public_base_url: str = Field(default="http://localhost:5173")
+    database_url: str | None = None
+    groq_api_key: str | None = None
+    resend_api_key: str | None = None
+    ip_hash_salt: str = Field(default="dev-only-salt-change-me")
+    llm_daily_cap_usd: float = Field(default=1.0, ge=0, le=5)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

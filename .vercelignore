@@ -1,0 +1,5 @@
+*.pdf
+backend/.venv
+backend/tests
+frontend/node_modules
+docs
