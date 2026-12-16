@@ -1,0 +1,92 @@
+{
+  "version": "2026-12-16",
+  "tiers": {
+    "1": "Frontier: meets 'must stay frontier'",
+    "2": "Strong: meets 'good enough is fine'",
+    "3": "Efficient: meets 'cheapest that works'"
+  },
+  "evidence_sources": {
+    "aa": {
+      "name": "Artificial Analysis Intelligence Index v5.0.2",
+      "url": "https://artificialanalysis.ai/leaderboards/models",
+      "checked": "2026-12-16"
+    },
+    "arena_text": {
+      "name": "Arena Text leaderboard (dated Dec 15, 2026)",
+      "url": "https://arena.ai/leaderboard/text",
+      "checked": "2026-12-16"
+    },
+    "arena_webdev": {
+      "name": "Arena WebDev leaderboard (dated Dec 15, 2026)",
+      "url": "https://arena.ai/leaderboard/webdev",
+      "checked": "2026-12-16"
+    },
+    "gemini_flash_lite_doc": {
+      "name": "Google model page: Gemini 3.5 Flash-Lite ('simple data extraction')",
+      "url": "https://aistudio.google.com/docs/models/gemini-3.5-flash-lite",
+      "checked": "2026-12-16"
+    }
+  },
+  "models": {
+    "gpt-6.3-astra": {
+      "evidence": {"aa": 64, "arena_text": 1549, "arena_webdev": 1949},
+      "tiers": {"chat": 1, "classification": 1, "summarization": 1, "code_generation": 1, "rag_qa": 1, "agentic": 1}
+    },
+    "gpt-6.2-sol": {
+      "evidence": {"aa": 57, "arena_webdev": 1755},
+      "tiers": {"chat": 2, "classification": 2, "summarization": 2, "code_generation": 1, "rag_qa": 2, "agentic": 2}
+    },
+    "gpt-6.1-terra": {
+      "evidence": {"aa": 51},
+      "tiers": {"chat": 2, "classification": 2, "summarization": 2, "code_generation": 2, "rag_qa": 2, "agentic": 2}
+    },
+    "gpt-6-luna": {
+      "evidence": {"aa": 28},
+      "tiers": {"chat": 3, "classification": 3, "summarization": 3, "code_generation": 3, "rag_qa": 3}
+    },
+    "claude-fable-5-2": {
+      "evidence": {"aa": 65, "arena_text": 1507, "arena_webdev": 1817},
+      "tiers": {"chat": 1, "classification": 1, "summarization": 1, "code_generation": 1, "rag_qa": 1, "agentic": 1}
+    },
+    "claude-opus-5-5": {
+      "evidence": {"aa": 59, "arena_text": 1504, "arena_webdev": 1818},
+      "tiers": {"chat": 1, "classification": 1, "summarization": 1, "code_generation": 1, "rag_qa": 1, "agentic": 1}
+    },
+    "claude-sonnet-5-5": {
+      "evidence": {"aa": 55, "arena_webdev": 1771},
+      "tiers": {"chat": 2, "classification": 2, "summarization": 2, "code_generation": 1, "rag_qa": 2, "agentic": 2}
+    },
+    "claude-haiku-5-5": {
+      "evidence": {"aa": 37},
+      "tiers": {"chat": 3, "classification": 3, "summarization": 3, "code_generation": 3, "rag_qa": 3, "agentic": 3}
+    },
+    "gemini-4-carbon": {
+      "evidence": {"aa": 60, "arena_text": 1528, "arena_webdev": 1758},
+      "tiers": {"chat": 1, "classification": 1, "summarization": 1, "code_generation": 1, "rag_qa": 1, "agentic": 1}
+    },
+    "gemini-4-neon": {
+      "evidence": {"aa": 62, "arena_text": 1511, "arena_webdev": 1758},
+      "tiers": {"chat": 1, "classification": 1, "summarization": 1, "code_generation": 1, "rag_qa": 1, "agentic": 1}
+    },
+    "gemini-4-hydrogen": {
+      "evidence": {"aa": 54, "arena_text": 1495},
+      "tiers": {"chat": 2, "classification": 2, "summarization": 2, "code_generation": 2, "rag_qa": 2, "agentic": 2}
+    },
+    "gemini-3.5-flash-lite": {
+      "evidence": {"aa": 12, "gemini_flash_lite_doc": "simple data extraction"},
+      "tiers": {"classification": 3}
+    },
+    "mistral-large-4": {
+      "evidence": {"aa": 26},
+      "tiers": {"chat": 3, "classification": 3, "summarization": 3, "code_generation": 3, "rag_qa": 3}
+    },
+    "deepseek-v4-pro": {
+      "evidence": {"aa": 23, "arena_text": 1458},
+      "tiers": {"chat": 3, "classification": 3, "summarization": 3, "code_generation": 3, "rag_qa": 3}
+    },
+    "deepseek-flash": {
+      "evidence": {"aa": 41, "arena_webdev": 1710},
+      "tiers": {"chat": 3, "classification": 3, "summarization": 3, "code_generation": 2, "rag_qa": 3, "agentic": 3}
+    }
+  }
+}

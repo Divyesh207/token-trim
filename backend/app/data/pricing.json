@@ -1,0 +1,407 @@
+{
+  "version": "2026-12-16",
+  "currency": "USD",
+  "unit": "per 1M tokens",
+  "notes": [
+    "Prices are list prices read from each provider's official pricing page on the date in 'checked'.",
+    "Where a provider has announced a price change taking effect within 31 days of the check date, the announced price is used, because reports project spend forward. Each such model carries a price_note.",
+    "cache_write null means the provider charges no cache-write premium: prefix tokens on a cache miss cost the normal input price.",
+    "batch_cache_read null means caching does not stack with batch pricing for that model (or stacking is not documented), so a batched request pays batch prices on its full input.",
+    "batch_cache_write null means a batched cache miss pays the non-batch cache_write price if there is one, otherwise the batch input price (conservative where undocumented)."
+  ],
+  "providers": [
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "pricing_url": "https://developers.openai.com/api/docs/pricing",
+      "caching_url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+      "batch_url": "https://developers.openai.com/api/docs/pricing",
+      "automatic_caching": true,
+      "batch_label": "Batch API",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "pricing_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "caching_url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+      "batch_url": "https://platform.claude.com/docs/en/about-claude/pricing",
+      "automatic_caching": false,
+      "batch_label": "Message Batches API",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "google",
+      "name": "Google Gemini",
+      "pricing_url": "https://aistudio.google.com/docs/pricing",
+      "caching_url": "https://aistudio.google.com/docs/caching",
+      "batch_url": "https://aistudio.google.com/docs/batch-api",
+      "automatic_caching": true,
+      "batch_label": "Batch API",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral AI",
+      "pricing_url": "https://docs.mistral.ai/inference/pricing",
+      "caching_url": "https://docs.mistral.ai/inference/pricing",
+      "batch_url": "https://docs.mistral.ai/capabilities/batch/",
+      "automatic_caching": false,
+      "batch_label": "Batch API",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "pricing_url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "caching_url": "https://api-docs.deepseek.com/guides/kv_cache",
+      "batch_url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "automatic_caching": true,
+      "batch_label": "off-peak hours (DeepSeek has no documented Batch API; off-peak rates are half of peak)",
+      "checked": "2026-12-16"
+    },
+    {
+      "id": "groq",
+      "name": "Groq (open-weight models)",
+      "pricing_url": "https://console.groq.com/docs/models",
+      "caching_url": "https://console.groq.com/docs/prompt-caching",
+      "batch_url": "https://console.groq.com/docs/batch",
+      "automatic_caching": true,
+      "batch_label": "Batch API",
+      "checked": "2026-12-16"
+    }
+  ],
+  "models": [
+    {
+      "id": "gpt-6.3-astra", "provider": "openai", "name": "GPT-6.3 Astra", "api_id": "gpt-6.3-astra",
+      "tier_label": "flagship", "status": "current", "context_window": 1050000, "max_output": 128000,
+      "cache_ttl_minutes": 30, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": 272000, "input": 8.0, "output": 40.0, "cache_read": 0.4, "cache_write": 10.0, "batch_input": 4.0, "batch_output": 20.0, "batch_cache_read": 0.2, "batch_cache_write": null},
+        {"max_prompt_tokens": null, "input": 16.0, "output": 60.0, "cache_read": null, "cache_write": null, "batch_input": null, "batch_output": null, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Long-context (>272K input) cache-write and batch rates were not captured, so caching and batch are not modelled above 272K."
+    },
+    {
+      "id": "gpt-6.2-sol", "provider": "openai", "name": "GPT-6.2 Sol", "api_id": "gpt-6.2-sol",
+      "tier_label": "mid", "status": "current", "context_window": 1050000, "max_output": 128000,
+      "cache_ttl_minutes": 30, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": 272000, "input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write": 2.5, "batch_input": 1.0, "batch_output": 5.0, "batch_cache_read": 0.05, "batch_cache_write": null},
+        {"max_prompt_tokens": null, "input": 4.0, "output": 15.0, "cache_read": null, "cache_write": null, "batch_input": null, "batch_output": null, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": null
+    },
+    {
+      "id": "gpt-6.1-terra", "provider": "openai", "name": "GPT-6.1 Terra", "api_id": "gpt-6.1-terra",
+      "tier_label": "mid", "status": "current", "context_window": 1050000, "max_output": 128000,
+      "cache_ttl_minutes": 30, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": 272000, "input": 1.0, "output": 5.0, "cache_read": 0.05, "cache_write": 1.25, "batch_input": 0.5, "batch_output": 2.5, "batch_cache_read": 0.025, "batch_cache_write": null},
+        {"max_prompt_tokens": null, "input": 2.0, "output": 7.5, "cache_read": null, "cache_write": null, "batch_input": null, "batch_output": null, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": null
+    },
+    {
+      "id": "gpt-6-luna", "provider": "openai", "name": "GPT-6 Luna", "api_id": "gpt-6-luna",
+      "tier_label": "small", "status": "current", "context_window": 1050000, "max_output": 128000,
+      "cache_ttl_minutes": 30, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": 272000, "input": 0.1, "output": 0.5, "cache_read": 0.01, "cache_write": 0.125, "batch_input": 0.05, "batch_output": 0.25, "batch_cache_read": 0.005, "batch_cache_write": null},
+        {"max_prompt_tokens": null, "input": 0.2, "output": 0.75, "cache_read": null, "cache_write": null, "batch_input": null, "batch_output": null, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": null
+    },
+    {
+      "id": "gpt-5.5", "provider": "openai", "name": "GPT-5.5", "api_id": "gpt-5.5",
+      "tier_label": "flagship", "status": "legacy", "context_window": null, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": 272000, "input": 5.0, "output": 30.0, "cache_read": 0.5, "cache_write": null, "batch_input": 2.5, "batch_output": 15.0, "batch_cache_read": 0.25, "batch_cache_write": null},
+        {"max_prompt_tokens": null, "input": 10.0, "output": 45.0, "cache_read": 1.0, "cache_write": null, "batch_input": null, "batch_output": null, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Previous generation. Context window not captured from the models page."
+    },
+    {
+      "id": "gpt-5.4", "provider": "openai", "name": "GPT-5.4", "api_id": "gpt-5.4",
+      "tier_label": "flagship", "status": "legacy", "context_window": null, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": 272000, "input": 2.5, "output": 15.0, "cache_read": 0.25, "cache_write": null, "batch_input": 1.25, "batch_output": 7.5, "batch_cache_read": 0.13, "batch_cache_write": null},
+        {"max_prompt_tokens": null, "input": 5.0, "output": 22.5, "cache_read": 0.5, "cache_write": null, "batch_input": null, "batch_output": null, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Previous generation."
+    },
+    {
+      "id": "gpt-5.4-mini", "provider": "openai", "name": "GPT-5.4 mini", "api_id": "gpt-5.4-mini",
+      "tier_label": "mid", "status": "legacy", "context_window": null, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.75, "output": 4.5, "cache_read": 0.075, "cache_write": null, "batch_input": 0.375, "batch_output": 2.25, "batch_cache_read": 0.0375, "batch_cache_write": null}
+      ],
+      "price_note": "Previous generation."
+    },
+    {
+      "id": "gpt-5.4-nano", "provider": "openai", "name": "GPT-5.4 nano", "api_id": "gpt-5.4-nano",
+      "tier_label": "small", "status": "legacy", "context_window": null, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.2, "output": 1.25, "cache_read": 0.02, "cache_write": null, "batch_input": 0.1, "batch_output": 0.625, "batch_cache_read": 0.01, "batch_cache_write": null}
+      ],
+      "price_note": "Previous generation."
+    },
+    {
+      "id": "gpt-4.1", "provider": "openai", "name": "GPT-4.1", "api_id": "gpt-4.1",
+      "tier_label": "flagship", "status": "legacy", "context_window": null, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 2.0, "output": 8.0, "cache_read": 0.5, "cache_write": null, "batch_input": 1.0, "batch_output": 4.0, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Older generation."
+    },
+    {
+      "id": "gpt-4.1-mini", "provider": "openai", "name": "GPT-4.1 mini", "api_id": "gpt-4.1-mini",
+      "tier_label": "mid", "status": "legacy", "context_window": null, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.4, "output": 1.6, "cache_read": 0.1, "cache_write": null, "batch_input": 0.2, "batch_output": 0.8, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Older generation."
+    },
+    {
+      "id": "gpt-4o", "provider": "openai", "name": "GPT-4o", "api_id": "gpt-4o",
+      "tier_label": "flagship", "status": "legacy", "context_window": null, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 2.5, "output": 10.0, "cache_read": 1.25, "cache_write": null, "batch_input": 1.25, "batch_output": 5.0, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Older generation."
+    },
+    {
+      "id": "gpt-4o-mini", "provider": "openai", "name": "GPT-4o mini", "api_id": "gpt-4o-mini",
+      "tier_label": "small", "status": "legacy", "context_window": null, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.15, "output": 0.6, "cache_read": 0.075, "cache_write": null, "batch_input": 0.075, "batch_output": 0.3, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Older generation."
+    },
+    {
+      "id": "claude-fable-5-2", "provider": "anthropic", "name": "Claude Fable 5.2", "api_id": "claude-fable-5-2",
+      "tier_label": "flagship", "status": "current", "context_window": 1000000, "max_output": 128000,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 512,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 8.0, "output": 40.0, "cache_read": 0.2, "cache_write": 10.0, "batch_input": 4.0, "batch_output": 20.0, "batch_cache_read": 0.1, "batch_cache_write": 5.0}
+      ],
+      "price_note": "Batch cache prices derived from Anthropic's statement that caching multipliers stack with the 50% Batch API discount."
+    },
+    {
+      "id": "claude-opus-5-5", "provider": "anthropic", "name": "Claude Opus 5.5", "api_id": "claude-opus-5-5",
+      "tier_label": "flagship", "status": "current", "context_window": 1000000, "max_output": 128000,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 512,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 4.0, "output": 20.0, "cache_read": 0.2, "cache_write": 5.0, "batch_input": 2.0, "batch_output": 10.0, "batch_cache_read": 0.1, "batch_cache_write": 2.5}
+      ],
+      "price_note": "Batch cache prices derived from Anthropic's stacking statement."
+    },
+    {
+      "id": "claude-sonnet-5-5", "provider": "anthropic", "name": "Claude Sonnet 5.5", "api_id": "claude-sonnet-5-5",
+      "tier_label": "mid", "status": "current", "context_window": 1000000, "max_output": 128000,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 512,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write": 2.5, "batch_input": 1.0, "batch_output": 5.0, "batch_cache_read": 0.05, "batch_cache_write": 1.25}
+      ],
+      "price_note": "Batch cache prices derived from Anthropic's stacking statement."
+    },
+    {
+      "id": "claude-haiku-5-5", "provider": "anthropic", "name": "Claude Haiku 5.5", "api_id": "claude-haiku-5-5",
+      "tier_label": "small", "status": "current", "context_window": 1000000, "max_output": 128000,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 512,
+      "bands": [
+        {"max_prompt_tokens": 100000, "input": 0.1, "output": 0.5, "cache_read": 0.01, "cache_write": 0.125, "batch_input": 0.05, "batch_output": 0.25, "batch_cache_read": 0.005, "batch_cache_write": 0.0625},
+        {"max_prompt_tokens": null, "input": 0.5, "output": 2.5, "cache_read": 0.05, "cache_write": 0.625, "batch_input": 0.25, "batch_output": 1.25, "batch_cache_read": 0.025, "batch_cache_write": 0.3125}
+      ],
+      "price_note": "Prompts over 100,000 tokens are billed at the higher band. Batch cache prices derived from Anthropic's stacking statement."
+    },
+    {
+      "id": "claude-opus-5", "provider": "anthropic", "name": "Claude Opus 5", "api_id": "claude-opus-5",
+      "tier_label": "flagship", "status": "legacy", "context_window": 1000000, "max_output": 128000,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 512,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 5.0, "output": 25.0, "cache_read": 0.5, "cache_write": 6.25, "batch_input": 2.5, "batch_output": 12.5, "batch_cache_read": 0.25, "batch_cache_write": 3.125}
+      ],
+      "price_note": "Previous generation."
+    },
+    {
+      "id": "claude-sonnet-5", "provider": "anthropic", "name": "Claude Sonnet 5", "api_id": "claude-sonnet-5",
+      "tier_label": "mid", "status": "legacy", "context_window": 1000000, "max_output": 128000,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 2.0, "output": 10.0, "cache_read": 0.2, "cache_write": 2.5, "batch_input": 1.0, "batch_output": 5.0, "batch_cache_read": 0.1, "batch_cache_write": 1.25}
+      ],
+      "price_note": "Previous generation."
+    },
+    {
+      "id": "claude-sonnet-4-6", "provider": "anthropic", "name": "Claude Sonnet 4.6", "api_id": "claude-sonnet-4-6",
+      "tier_label": "mid", "status": "legacy", "context_window": 1000000, "max_output": 128000,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 3.0, "output": 15.0, "cache_read": 0.3, "cache_write": 3.75, "batch_input": 1.5, "batch_output": 7.5, "batch_cache_read": 0.15, "batch_cache_write": 1.875}
+      ],
+      "price_note": "Older generation."
+    },
+    {
+      "id": "claude-haiku-4-5", "provider": "anthropic", "name": "Claude Haiku 4.5", "api_id": "claude-haiku-4-5-20251001",
+      "tier_label": "small", "status": "legacy", "context_window": 200000, "max_output": 64000,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 4096,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 1.0, "output": 5.0, "cache_read": 0.1, "cache_write": 1.25, "batch_input": 0.5, "batch_output": 2.5, "batch_cache_read": 0.05, "batch_cache_write": 0.625}
+      ],
+      "price_note": "Older generation."
+    },
+    {
+      "id": "gemini-4-carbon", "provider": "google", "name": "Gemini 4 Carbon", "api_id": "gemini-4-carbon",
+      "tier_label": "flagship", "status": "current", "context_window": 1000000, "max_output": 64000,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 4096,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 4.0, "output": 20.0, "cache_read": 0.2, "cache_write": 5.0, "batch_input": 2.0, "batch_output": 10.0, "batch_cache_read": 0.1, "batch_cache_write": 2.0}
+      ],
+      "price_note": "Cache writes cost 1.25x input from 2027-01-12 (announced on the pricing page); batch jobs keep free implicit caching with no write charge."
+    },
+    {
+      "id": "gemini-4-neon", "provider": "google", "name": "Gemini 4 Neon", "api_id": "gemini-4-neon",
+      "tier_label": "flagship", "status": "current", "context_window": 1000000, "max_output": 64000,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 4096,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 3.0, "output": 15.0, "cache_read": 0.15, "cache_write": 3.75, "batch_input": 1.5, "batch_output": 7.5, "batch_cache_read": 0.075, "batch_cache_write": 1.5}
+      ],
+      "price_note": "Cache writes cost 1.25x input from 2027-01-12 (announced)."
+    },
+    {
+      "id": "gemini-4-hydrogen", "provider": "google", "name": "Gemini 4 Hydrogen", "api_id": "gemini-4-hydrogen",
+      "tier_label": "mid", "status": "current", "context_window": 1000000, "max_output": 64000,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 4096,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 1.5, "output": 7.5, "cache_read": 0.075, "cache_write": 1.875, "batch_input": 0.75, "batch_output": 3.75, "batch_cache_read": 0.0375, "batch_cache_write": 0.75}
+      ],
+      "price_note": "Cache writes cost 1.25x input from 2027-01-12 (announced)."
+    },
+    {
+      "id": "gemini-3.8-flash", "provider": "google", "name": "Gemini 3.8 Flash", "api_id": "gemini-3.8-flash",
+      "tier_label": "mid", "status": "legacy", "context_window": 1048576, "max_output": 65536,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 4096,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 1.5, "output": 7.5, "cache_read": 0.15, "cache_write": null, "batch_input": 0.75, "batch_output": 3.75, "batch_cache_read": 0.075, "batch_cache_write": 0.75}
+      ],
+      "price_note": "Uses the price effective 2027-01-01 ($1.50/$7.50); through 2026-12-31 it is $0.75/$3.75. Google lists it as previous-generation."
+    },
+    {
+      "id": "gemini-3.6-flash", "provider": "google", "name": "Gemini 3.6 Flash", "api_id": "gemini-3.6-flash",
+      "tier_label": "mid", "status": "legacy", "context_window": null, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 4096,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 1.5, "output": 7.5, "cache_read": 0.15, "cache_write": null, "batch_input": 0.75, "batch_output": 3.75, "batch_cache_read": 0.075, "batch_cache_write": 0.75}
+      ],
+      "price_note": "Uses the price effective 2027-01-01 ($1.50/$7.50); through 2026-12-31 it is $0.75/$3.75. Previous generation."
+    },
+    {
+      "id": "gemini-3.5-flash-lite", "provider": "google", "name": "Gemini 3.5 Flash-Lite", "api_id": "gemini-3.5-flash-lite",
+      "tier_label": "small", "status": "current", "context_window": 1048576, "max_output": 65536,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 4096,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.3, "output": 2.5, "cache_read": 0.03, "cache_write": null, "batch_input": 0.15, "batch_output": 1.25, "batch_cache_read": 0.015, "batch_cache_write": 0.15}
+      ],
+      "price_note": null
+    },
+    {
+      "id": "mistral-large-4", "provider": "mistral", "name": "Mistral Large 4", "api_id": "mistral-large-4-0",
+      "tier_label": "flagship", "status": "current", "context_window": 1000000, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 0,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.7, "output": 2.1, "cache_read": 0.07, "cache_write": null, "batch_input": 0.35, "batch_output": 1.05, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Docs pricing table ($0.70/$2.10) used; the mistral.ai/pricing FAQ quotes $0.50/$1.50 for 'Mistral Large'. Batch = stated 50% discount. Cache TTL and minimum are not documented on the pages read (5 min / 0 assumed); batch+cache stacking not documented, so not stacked."
+    },
+    {
+      "id": "mistral-small-4", "provider": "mistral", "name": "Mistral Small 4", "api_id": "mistral-small-2603",
+      "tier_label": "mid", "status": "current", "context_window": 256000, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 0,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.15, "output": 0.6, "cache_read": null, "cache_write": null, "batch_input": 0.075, "batch_output": 0.3, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "No cached-input price listed. Batch = stated 50% discount."
+    },
+    {
+      "id": "ministral-3-14b", "provider": "mistral", "name": "Ministral 3 14B", "api_id": "ministral-14b-2512",
+      "tier_label": "small", "status": "current", "context_window": 256000, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 0,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.2, "output": 0.2, "cache_read": null, "cache_write": null, "batch_input": 0.1, "batch_output": 0.1, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Batch = stated 50% discount."
+    },
+    {
+      "id": "ministral-3-8b", "provider": "mistral", "name": "Ministral 3 8B", "api_id": "ministral-8b-2512",
+      "tier_label": "small", "status": "current", "context_window": 256000, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 0,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.15, "output": 0.15, "cache_read": null, "cache_write": null, "batch_input": 0.075, "batch_output": 0.075, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Batch = stated 50% discount."
+    },
+    {
+      "id": "ministral-3-3b", "provider": "mistral", "name": "Ministral 3 3B", "api_id": "ministral-3b-2512",
+      "tier_label": "small", "status": "current", "context_window": 256000, "max_output": null,
+      "cache_ttl_minutes": 5, "cache_min_tokens": 0,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.1, "output": 0.1, "cache_read": null, "cache_write": null, "batch_input": 0.05, "batch_output": 0.05, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Batch = stated 50% discount."
+    },
+    {
+      "id": "deepseek-v4-pro", "provider": "deepseek", "name": "DeepSeek V4 Pro", "api_id": "deepseek-v4-pro",
+      "tier_label": "flagship", "status": "current", "context_window": 1000000, "max_output": 384000,
+      "cache_ttl_minutes": 60, "cache_min_tokens": 0,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 1.32, "output": 3.96, "cache_read": 0.044, "cache_write": null, "batch_input": 0.66, "batch_output": 1.98, "batch_cache_read": 0.022, "batch_cache_write": 0.66}
+      ],
+      "price_note": "List price = peak rate. The 'batch' columns are DeepSeek's off-peak rates (half of peak), used for traffic that can wait. Cache eviction is 'a few hours to a few days'; 60 minutes assumed."
+    },
+    {
+      "id": "deepseek-flash", "provider": "deepseek", "name": "DeepSeek V4.1 Flash", "api_id": "deepseek-flash",
+      "tier_label": "small", "status": "current", "context_window": 1000000, "max_output": 384000,
+      "cache_ttl_minutes": 60, "cache_min_tokens": 0,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.3, "output": 1.2, "cache_read": 0.006, "cache_write": null, "batch_input": 0.15, "batch_output": 0.6, "batch_cache_read": 0.003, "batch_cache_write": 0.15}
+      ],
+      "price_note": "Served by DeepSeek-V4.1-Flash-1214. List price = peak rate; 'batch' columns are off-peak rates. DeepSeek publishes only two chat models, so it has no separate mid tier."
+    },
+    {
+      "id": "gpt-oss-120b", "provider": "groq", "name": "gpt-oss-120b (Groq)", "api_id": "openai/gpt-oss-120b",
+      "tier_label": "flagship", "status": "current", "context_window": 131072, "max_output": 65536,
+      "cache_ttl_minutes": 120, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.33, "output": 0.71, "cache_read": 0.165, "cache_write": null, "batch_input": 0.165, "batch_output": 0.355, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Cached input = documented 50% discount; batch = documented 50% discount, which does not stack with caching. Minimum cacheable length not captured verbatim (1024 assumed). Groq's Llama models are Enterprise 'Contact Sales' with no public price, so they are not in the catalogue."
+    },
+    {
+      "id": "qwen3.8-27b", "provider": "groq", "name": "Qwen3.8 27B (Groq, preview)", "api_id": "qwen/qwen3.8-27b",
+      "tier_label": "mid", "status": "preview", "context_window": 131072, "max_output": 16384,
+      "cache_ttl_minutes": 120, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.8, "output": 4.0, "cache_read": null, "cache_write": null, "batch_input": null, "batch_output": null, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Preview model; not listed as batch- or cache-eligible. Never recommended."
+    },
+    {
+      "id": "gpt-oss-20b", "provider": "groq", "name": "gpt-oss-20b (Groq)", "api_id": "openai/gpt-oss-20b",
+      "tier_label": "small", "status": "current", "context_window": 131072, "max_output": 65536,
+      "cache_ttl_minutes": 120, "cache_min_tokens": 1024,
+      "bands": [
+        {"max_prompt_tokens": null, "input": 0.17, "output": 0.36, "cache_read": 0.085, "cache_write": null, "batch_input": 0.085, "batch_output": 0.18, "batch_cache_read": null, "batch_cache_write": null}
+      ],
+      "price_note": "Cached input = documented 50% discount; batch = documented 50% discount, not stacked with caching."
+    }
+  ]
+}
