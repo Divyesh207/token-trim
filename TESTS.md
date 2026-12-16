@@ -2,7 +2,7 @@
 
 This file lists every automated test, what it covers, and how to run it. CI runs all of them on every push to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-**Totals:** 46 backend results (41 test functions in 6 files; one parametrised test runs 7 cases) and 26 frontend tests in 7 files. All pass as of 2026-12-17.
+**Totals:** 70 backend results (59 test functions in 7 files; two parametrised tests run 7 cases each) and 26 frontend tests in 7 files. All pass as of 2026-12-17.
 
 Brief requirements:
 - **At least 5 cost-engine tests, including one proving no double-counting:** 31 engine test results (B1–B31). Double-counting is covered by B13 and B14.
@@ -81,6 +81,33 @@ The engine maths tests use a small **synthetic catalogue** with round-number pri
 | B44 | `test_offpeak_hours_are_in_current_spend_and_only_deferral_counts_as_batch` | Off-peak pricing (DeepSeek-style): evenly spread traffic already gets it; only deferral counts as batch |
 | B45 | `test_routing_alternative_is_reported_when_a_switch_wins` | Routing isn't hidden when a switch wins; its saving is current − its cost |
 | B46 | `test_announced_price_change_on_current_model_is_flagged` | Gemini 3.8 Flash's January price is flagged on the line |
+
+## Backend: AI intake and abuse protection (`backend/tests/intake/test_intake.py`)
+
+The LLM is replaced with a fake that returns canned replies, so these tests check how our code handles good, broken and hostile model output without calling Groq. The brief asks for at least 2 LLM-output validation tests: B47–B56 cover it.
+
+| # | Test | What it proves |
+|---|---|---|
+| B47 | `test_valid_output_becomes_review_lines_with_inferred_fields_marked` | **LLM output:** a valid reply becomes form lines; fields the user didn't state are marked inferred |
+| B48–B54 | `test_malformed_output_is_rejected_and_the_user_falls_back_to_the_form[...]` (7 cases) | **LLM output:** not JSON, markdown-wrapped JSON, wrong type, value outside an enum, extra field, missing fields, wrong top-level key: all rejected with `ai_invalid_output` |
+| B55 | `test_out_of_range_values_and_unknown_models_are_dropped_for_the_user_to_fill` | **LLM output:** an unknown model id, zero requests, a 50M-token prompt and a 1.7 share are emptied and listed as missing, never passed on; junk names in `stated` are ignored |
+| B56 | `test_empty_extraction_returns_a_helpful_warning_not_an_error` | **LLM output:** no workload found gives a hint, not an error |
+| B57 | `test_more_than_twenty_lines_are_truncated` | **LLM output:** at most 20 lines, with a warning |
+| B58 | `test_parse_extraction_raises_on_invalid_json` | Parser rejects truncated JSON |
+| B59 | `test_llm_timeout_falls_back_and_keeps_the_reservation` | Timeout gives `ai_failed`; the possibly billed reservation stays in the ledger |
+| B60 | `test_llm_refusal_releases_the_reservation` | A call Groq refused doesn't count against the cap |
+| B61 | `test_successful_call_settles_to_its_real_cost` | The ledger is corrected to the real token cost at the catalogue's list price |
+| B62 | `test_daily_spend_cap_blocks_calls_before_reaching_the_llm` | When the cap is reached: `503 daily_cap_reached`, and the LLM is never called |
+| B63 | `test_rate_limit_per_ip` | 6th request in a minute gets `429` with `Retry-After`; other IPs are unaffected |
+| B64 | `test_input_length_is_capped` | Over 2,000 or under 15 characters: `422`, no LLM call |
+| B65 | `test_ai_switched_off_returns_unavailable` | AI off: `503 ai_unavailable` (the form still works) |
+| B66 | `test_production_without_a_database_fails_closed` | Production with no database has no store, so the intake is off rather than uncapped |
+| B67 | `test_memory_store_spend_cap_is_never_exceeded` | Reservations stop at the cap |
+| B68 | `test_groq_schema_rejection_is_reported_as_invalid_output` | Groq's `400 json_validate_failed` is treated as invalid output |
+| B69 | `test_json_schema_matches_the_pydantic_model` | The schema sent to the LLM and the validator agree field for field |
+| B70 | `test_prompts_doc_quotes_the_live_prompt` | PROMPTS.md contains the prompt the code sends |
+
+Not covered by automated tests: `PostgresStore` SQL runs only against a real database. It's checked by hand against Neon once the database is connected (see BUILD_LOG.md).
 
 ## Frontend (Vitest + Testing Library, `frontend/src/`)
 

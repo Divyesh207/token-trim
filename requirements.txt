@@ -7,13 +7,30 @@ annotated-types==0.8.0
 anyio==4.16.0
     # via
     #   fastapi
+    #   httpx
     #   starlette
+certifi==2026.11.20
+    # via
+    #   httpcore
+    #   httpx
 fastapi==0.168.1
     # via tokentrim-backend
+h11==0.16.0
+    # via httpcore
+httpcore==1.0.9
+    # via httpx
+httpx==0.29.0
+    # via tokentrim-backend
 idna==3.22
-    # via anyio
+    # via
+    #   anyio
+    #   httpx
 opentelemetry-api==1.46.1
     # via fastapi
+psycopg==3.3.10
+    # via tokentrim-backend
+psycopg-binary==3.3.10 ; implementation_name != 'pypy'
+    # via psycopg
 pydantic==2.14.4
     # via
     #   fastapi
@@ -31,6 +48,7 @@ typing-extensions==4.16.0
     #   anyio
     #   fastapi
     #   opentelemetry-api
+    #   psycopg
     #   pydantic
     #   pydantic-core
     #   pydantic-settings
@@ -41,3 +59,5 @@ typing-inspection==0.4.5
     #   fastapi
     #   pydantic
     #   pydantic-settings
+tzdata==2026.6 ; sys_platform == 'win32'
+    # via psycopg

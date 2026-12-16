@@ -16,6 +16,14 @@ class Settings(BaseSettings):
     resend_api_key: str | None = None
     ip_hash_salt: str = Field(default="dev-only-salt-change-me")
     llm_daily_cap_usd: float = Field(default=1.0, ge=0, le=5)
+    #: Turn the AI intake off without a deploy; the manual form keeps working.
+    ai_intake_enabled: bool = True
+    #: Verify TLS against the OS certificate store instead of certifi (machines behind TLS inspection).
+    http_system_certs: bool = False
+
+    @property
+    def is_production(self) -> bool:
+        return self.app_env == "production"
 
 
 @lru_cache

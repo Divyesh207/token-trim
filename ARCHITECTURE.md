@@ -1,6 +1,6 @@
 # Architecture
 
-> Living document. Sections marked _planned_ describe the design we're building toward. They are updated to match the code as each phase lands. Built so far: deployment skeleton (Phase 1), pricing catalogue + cost engine (Phase 2), and the landing page, workload form and results dashboard (Phase 3).
+> Living document. Sections marked _planned_ describe the design we're building toward. They are updated to match the code as each phase lands. Built so far: deployment skeleton (Phase 1), pricing catalogue + cost engine (Phase 2), the landing page, workload form and results dashboard (Phase 3), and the plain-English AI intake with rate limits and a daily spend cap (Phase 4).
 
 ## System diagram
 
@@ -10,19 +10,19 @@ flowchart LR
   U -->|/api/*  /r/*  /og/*| F[Vercel Python function<br/>FastAPI]
   F --> E[Cost engine<br/>pure Python, no I/O]
   E --> C[(pricing.json + tiers.json<br/>versioned, source-cited)]
-  F -->|planned| DB[(Neon Postgres)]
-  F -->|planned: intake only| G[Groq API<br/>open-weight LLM]
+  F -->|rate limits, spend ledger| DB[(Neon Postgres)]
+  F -->|intake only| G[Groq API<br/>gpt-oss-120b]
   F -->|planned| M[Resend<br/>report email]
 ```
 
 ## Data flow
 
-1. **Input** _(built)_. The visitor fills in workload lines manually; the plain-English box arrives in Phase 4. The form is validated in the browser with the same limits as the API. Its state is written to `localStorage` on every change, so it survives reloads.
-2. **Intake, optional AI** _(Phase 4)_.
-   - `POST /api/intake` runs the request through a per-IP rate limit, then an input length cap, then the daily spend cap, before calling Groq for JSON output.
-   - The output is validated against a Pydantic schema.
-   - Valid lines come back with a flag on each inferred field. The user reviews and edits them before anything is calculated.
-   - Any failure returns a clear error, and the UI falls back to the manual form.
+1. **Input** _(built)_. The visitor describes the workload in plain English, fills in lines by hand, or both. The form is validated in the browser with the same limits as the API. Its state is written to `localStorage` on every change, so it survives reloads.
+2. **Intake, optional AI** _(built)_.
+   - `POST /api/intake` checks the input length, then a per-IP rate limit, then reserves the call's worst-case cost against the daily spend cap, before calling Groq for strict JSON output.
+   - The output is validated in code against a Pydantic schema, the catalogue and the engine's limits.
+   - Valid lines come back with a flag on each inferred field. The user reviews and edits them in the normal form before anything is calculated.
+   - Any failure returns `{code, message}`, and the UI keeps the manual form with that message. See [AI intake and abuse protection](#ai-intake-and-abuse-protection).
 3. **Cost engine** _(built)_. `POST /api/estimate` validates the workload and runs `optimize_workload`. It is deterministic Python over the catalogue: no LLM and no storage.
 4. **Results** _(built)_. The latest report is kept in `localStorage` and rendered at `/results`.
 5. **Saved report** _(Phase 5)_. `POST /api/reports` stores a snapshot of the engine result plus `pricing_version`, so a shared link never changes when prices do.
@@ -111,13 +111,46 @@ Design choices:
   - The engine is pure functions, which are simple to test with pytest.
   - Trade-off: every recalculation is an API round trip (~100 ms) rather than running in the browser.
 - **One Vercel project.** The static frontend and the Python function share one origin: no CORS, one deploy, and no sleeping free-tier server.
-- **Neon Postgres** _(Phase 4/5)_. Free tier with serverless-friendly pooled connections, and real SQL for reports, leads, rate limits and the LLM spend ledger.
-- **Groq** _(Phase 4)_. Free tier and fast. Groq's Llama models are Enterprise-only ("Contact Sales"), so the intake will most likely use an open-weight gpt-oss model on Groq. To be confirmed with a free-tier key in Phase 4.
+- **Neon Postgres.** Free tier with serverless-friendly pooled connections, and real SQL for rate limits and the LLM spend ledger now, and reports and leads in Phase 5. Accessed with `psycopg` 3 and plain SQL: two tables don't need an ORM.
+- **Groq.** Free tier and fast. Groq's Llama models are Enterprise-only ("Contact Sales"), and the free key we tested on 17 Dec lists no Llama chat model, so the intake uses `openai/gpt-oss-120b`, an open-weight model with strict JSON-schema output.
 - **Prices in versioned JSON, not the database.** They get code review, a cited source per row and CI tests. Each stored report records `pricing_version`.
 
-## Bounding LLM cost and latency _(planned, Phase 4)_
+## AI intake and abuse protection
 
-Per-IP rate limit, a maximum input length, a capped `max_tokens`, a request timeout, and a daily spend cap computed from logged token usage. When the cap is hit, the intake endpoint refuses and the UI sends users to the manual form.
+Code: [`backend/app/api/routes/intake.py`](backend/app/api/routes/intake.py), [`backend/app/intake/`](backend/app/intake/), [`backend/app/core/`](backend/app/core/). The prompt and schema are in [PROMPTS.md](PROMPTS.md).
+
+Checks run in this order, cheapest first, so a rejected request never reaches the LLM:
+
+| # | Check | Limit | When it trips |
+|---|---|---|---|
+| 1 | Input length | 15–2,000 characters (also `maxLength` in the browser) | `422`, with the field error |
+| 2 | AI switched on | `GROQ_API_KEY` set, `AI_INTAKE_ENABLED` true, and a database in production | `503 ai_unavailable` |
+| 3 | Per-IP rate limit | 5 a minute and 30 a day | `429 rate_limited` with `Retry-After` |
+| 4 | Daily spend cap | `LLM_DAILY_CAP_USD`, default $1, hard maximum $5 in config validation | `503 daily_cap_reached` |
+| 5 | Call bounds | `max_completion_tokens` 3,000, 15 s timeout, `reasoning_effort` low | `502 ai_failed` |
+| 6 | Output validation | Schema, catalogue ids, engine limits | `502 ai_invalid_output`, or the bad field emptied for the user |
+
+**Rate limits** are fixed windows keyed on a salted SHA-256 of the client IP (`IP_HASH_SALT`), so raw IPs are never stored. On Vercel the IP comes from `x-forwarded-for`, which the platform sets itself.
+
+**The spend cap** is a ledger with one row per UTC day:
+
+1. Before calling Groq, the request reserves its worst-case cost: prompt size at a pessimistic 3 characters per token, plus the full 3,000 output tokens, at gpt-oss-120b's list price from the same catalogue the engine cites. That's about $0.003.
+2. One atomic `INSERT … ON CONFLICT DO UPDATE … WHERE committed + amount <= cap` either takes the reservation or refuses it. Concurrent requests on different serverless instances can't overshoot the cap.
+3. After the call, the ledger is corrected to the real cost from Groq's reported token usage (about $0.001 in testing).
+4. If the call failed before Groq could have billed (connection refused, 429, 5xx), the reservation is released. After a timeout or a schema rejection Groq may have billed, so it's kept. The ledger only ever over-estimates spend.
+
+**When the cap is hit,** the endpoint refuses before calling Groq, and the page says the plain-English box is off until 00:00 UTC and that the form works the same without it. Nothing else changes: the form, the engine and results don't use the LLM. At about $0.001 a call, the $1 default allows roughly 1,000 intakes a day. Groq's free tier has its own limits (the key reported 8,000 tokens a minute), and hitting them shows the same fallback message.
+
+**Fail closed.** Limits only mean something if every serverless instance shares them, so they live in Postgres. Local development and tests use an in-memory store. In production without `DATABASE_URL`, the intake is switched off rather than run without a cap.
+
+Tables, created on first use:
+
+```sql
+rate_limit_counters (bucket text PRIMARY KEY, hits integer, expires_at timestamptz)
+llm_spend_daily     (day date PRIMARY KEY, committed_usd numeric(12,6), calls integer, updated_at timestamptz)
+```
+
+**What the LLM can't do:** it sees no prices and its output has no field for a cost. It can only propose form values, each validated and shown to the user, with inferred ones marked, before anything is calculated.
 
 ## Scaling to 10,000 reports a day
 

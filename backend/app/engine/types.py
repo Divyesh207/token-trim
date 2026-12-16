@@ -48,6 +48,12 @@ REQUIREMENT_LABELS: dict[QualityRequirement, str] = {
 }
 
 
+#: Upper bounds on one workload line, shared with the AI intake's cleaning step.
+MAX_REQUESTS_PER_MONTH = 10_000_000_000
+MAX_INPUT_TOKENS = 2_000_000
+MAX_OUTPUT_TOKENS = 1_000_000
+
+
 class WorkloadLine(BaseModel):
     """One line of a workload, e.g. 'support bot on model X'."""
 
@@ -55,9 +61,9 @@ class WorkloadLine(BaseModel):
 
     label: str | None = Field(default=None, max_length=80)
     model_id: str = Field(min_length=1, max_length=80)
-    requests_per_month: int = Field(ge=1, le=10_000_000_000)
-    avg_input_tokens: int = Field(ge=1, le=2_000_000)
-    avg_output_tokens: int = Field(ge=1, le=1_000_000)
+    requests_per_month: int = Field(ge=1, le=MAX_REQUESTS_PER_MONTH)
+    avg_input_tokens: int = Field(ge=1, le=MAX_INPUT_TOKENS)
+    avg_output_tokens: int = Field(ge=1, le=MAX_OUTPUT_TOKENS)
     task_type: TaskType
     quality: QualityRequirement
     cached_prefix_share: float = Field(ge=0.0, le=1.0, description="Share of input that is a repeated prefix")
