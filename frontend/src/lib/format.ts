@@ -19,3 +19,10 @@ export function formatPercent(share: number): string {
   if (!Number.isFinite(share)) return '—'
   return `${Math.round(share * 100)}%`
 }
+
+/** Per-1M-token price: at least two decimals, up to four for sub-cent prices ($2.50, $0.0375). */
+export function formatPrice(value: number): string {
+  if (!Number.isFinite(value)) return '—'
+  const [whole, cents = ''] = value.toFixed(4).replace(/0+$/, '').split('.')
+  return `$${Number(whole).toLocaleString('en-US')}.${cents.padEnd(2, '0')}`
+}

@@ -1,3 +1,5 @@
+import type { CatalogResponse, WorkloadLineInput, WorkloadReport } from './types'
+
 export class ApiError extends Error {
   readonly status: number
 
@@ -8,13 +10,47 @@ export class ApiError extends Error {
   }
 }
 
-/** Fetch JSON from the TokenTrim API with a timeout; throws ApiError on non-2xx. */
-export async function apiGet<T>(path: string, timeoutMs = 8000): Promise<T> {
-  const res = await fetch(path, { signal: AbortSignal.timeout(timeoutMs), headers: { Accept: 'application/json' } })
+/** Turns FastAPI error bodies (string detail or a list of validation errors) into one readable message. */
+export function errorMessage(body: unknown, fallback: string): string {
+  if (typeof body !== 'object' || body === null || !('detail' in body)) return fallback
+  const { detail } = body
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((d: unknown) => (typeof d === 'object' && d !== null && 'msg' in d ? String(d.msg) : null))
+      .filter((m): m is string => m !== null)
+    if (messages.length) return messages.join('; ')
+  }
+  return fallback
+}
+
+async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 10_000): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(path, {
+      ...init,
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}) },
+    })
+  } catch (err) {
+    const timedOut = err instanceof DOMException && err.name === 'TimeoutError'
+    throw new ApiError(0, timedOut ? 'The server took too long to respond. Please try again.' : 'Could not reach the server. Check your connection and try again.')
+  }
   if (!res.ok) {
     const body: unknown = await res.json().catch(() => null)
-    const detail = typeof body === 'object' && body !== null && 'detail' in body ? String(body.detail) : res.statusText
-    throw new ApiError(res.status, detail)
+    throw new ApiError(res.status, errorMessage(body, `Request failed (${res.status}).`))
   }
   return (await res.json()) as T
+}
+
+export function apiGet<T>(path: string): Promise<T> {
+  return request<T>(path)
+}
+
+export function fetchCatalog(): Promise<CatalogResponse> {
+  return request<CatalogResponse>('/api/models')
+}
+
+export function estimateWorkload(lines: WorkloadLineInput[]): Promise<WorkloadReport> {
+  return request<WorkloadReport>('/api/estimate', { method: 'POST', body: JSON.stringify({ lines }) })
 }
