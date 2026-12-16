@@ -6,7 +6,7 @@ Built for the Credex Web Development Internship, Round 1 (the brief's fictional 
 
 > **Status (2026-12-16):** Phase 1 — repository, tooling, CI and deployment skeleton. The cost optimizer itself is not built yet. This README is updated as each phase lands.
 
-- **Live URL:** _not deployed yet_
+- **Live URL:** https://token-trim-woad.vercel.app (Phase 1 placeholder page + `/api/health`)
 - **Demo video:** _not recorded yet_
 - **Screenshots:** _added in Phase 6_ (`docs/screenshots/`)
 
