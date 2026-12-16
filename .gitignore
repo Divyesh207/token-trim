@@ -1,0 +1,28 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Tooling / OS
+.vercel/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Assignment brief (not ours to redistribute)
+*.pdf
