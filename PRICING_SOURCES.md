@@ -18,8 +18,10 @@ All prices are USD per 1M tokens, standard (synchronous) tier, list price.
   so no public Llama price exists to cite. The open-weight models priced publicly on Groq are
   OpenAI's gpt-oss-120b and gpt-oss-20b, which are used instead. groq.com/pricing itself listed no prices.
 - **Mistral**: the docs pricing table ($0.70/$2.10 for Mistral Large 4) disagrees with the mistral.ai/pricing
-  FAQ ($0.50/$1.50 for "Mistral Large"). The table is used. Batch prices are the documented 50% discount
-  applied to list price; Mistral's per-model batch figures were not shown.
+  FAQ ($0.50/$1.50 for "Mistral Large"). The table is used, including its Batch tab for batch prices.
+- **Spot-check:** after collecting the figures, the headline rows for Anthropic, OpenAI (Short and Long
+  context, Standard and Batch), Mistral (Standard and Batch), DeepSeek, Gemini and Groq were re-read
+  directly from the live pages on 2026-12-16.
 - Where a field is not documented on the pages read, the engine makes the conservative choice and the
   model's note says so. Nothing was filled in from memory.
 
@@ -33,30 +35,30 @@ Deferred-traffic lever: Batch API. Caching is automatic.
   - Prompt caching: write $10.00 / read $0.40 per 1M tokens (min 1,024 tokens, 30-min lifetime assumed) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
   - Batch / deferred: input $4.00 / output $20.00; cached read $0.20 — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
 - GPT-6.3 Astra (`gpt-6.3-astra`) (prompts > 272,000 tokens): input $16.00 / output $60.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
-  - Prompt caching: not modelled (no cached price listed, or write rate not captured) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
-  - Batch / deferred: not modelled (not offered, or rate not captured; see note) — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
+  - Prompt caching: write $20.00 / read $0.80 per 1M tokens (min 1,024 tokens, 30-min lifetime assumed) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
+  - Batch / deferred: input $8.00 / output $30.00; cached read $0.40 — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
   - Context window: 1,050,000 tokens
-  - Note: Long-context (>272K input) cache-write and batch rates were not captured, so caching and batch are not modelled above 272K.
+  - Note: For GPT-6.3 Astra, Long rates apply to the entire request once input exceeds 272K tokens.
 - GPT-6.2 Sol (`gpt-6.2-sol`) (prompts ≤ 272,000 tokens): input $2.00 / output $10.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
   - Prompt caching: write $2.50 / read $0.10 per 1M tokens (min 1,024 tokens, 30-min lifetime assumed) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
   - Batch / deferred: input $1.00 / output $5.00; cached read $0.05 — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
 - GPT-6.2 Sol (`gpt-6.2-sol`) (prompts > 272,000 tokens): input $4.00 / output $15.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
-  - Prompt caching: not modelled (no cached price listed, or write rate not captured) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
-  - Batch / deferred: not modelled (not offered, or rate not captured; see note) — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
+  - Prompt caching: write $5.00 / read $0.20 per 1M tokens (min 1,024 tokens, 30-min lifetime assumed) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
+  - Batch / deferred: input $2.00 / output $7.50; cached read $0.10 — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
   - Context window: 1,050,000 tokens
 - GPT-6.1 Terra (`gpt-6.1-terra`) (prompts ≤ 272,000 tokens): input $1.00 / output $5.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
   - Prompt caching: write $1.25 / read $0.05 per 1M tokens (min 1,024 tokens, 30-min lifetime assumed) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
   - Batch / deferred: input $0.50 / output $2.50; cached read $0.025 — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
 - GPT-6.1 Terra (`gpt-6.1-terra`) (prompts > 272,000 tokens): input $2.00 / output $7.50 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
-  - Prompt caching: not modelled (no cached price listed, or write rate not captured) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
-  - Batch / deferred: not modelled (not offered, or rate not captured; see note) — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
+  - Prompt caching: write $2.50 / read $0.10 per 1M tokens (min 1,024 tokens, 30-min lifetime assumed) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
+  - Batch / deferred: input $1.00 / output $3.75; cached read $0.05 — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
   - Context window: 1,050,000 tokens
 - GPT-6 Luna (`gpt-6-luna`) (prompts ≤ 272,000 tokens): input $0.10 / output $0.50 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
   - Prompt caching: write $0.125 / read $0.01 per 1M tokens (min 1,024 tokens, 30-min lifetime assumed) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
   - Batch / deferred: input $0.05 / output $0.25; cached read $0.005 — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
 - GPT-6 Luna (`gpt-6-luna`) (prompts > 272,000 tokens): input $0.20 / output $0.75 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
-  - Prompt caching: not modelled (no cached price listed, or write rate not captured) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
-  - Batch / deferred: not modelled (not offered, or rate not captured; see note) — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
+  - Prompt caching: write $0.25 / read $0.02 per 1M tokens (min 1,024 tokens, 30-min lifetime assumed) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
+  - Batch / deferred: input $0.10 / output $0.375; cached read $0.01 — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
   - Context window: 1,050,000 tokens
 - GPT-5.5 (`gpt-5.5`) [legacy] (prompts ≤ 272,000 tokens): input $5.00 / output $30.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-16
   - Prompt caching: write $5.00 / read $0.50 per 1M tokens (min 1,024 tokens, 5-min lifetime assumed) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-16
@@ -196,29 +198,29 @@ Deferred-traffic lever: Batch API. Caching is opt-in.
 
 - Mistral Large 4 (`mistral-large-4-0`): input $0.70 / output $2.10 per 1M tokens — https://docs.mistral.ai/inference/pricing — checked 2026-12-16
   - Prompt caching: write $0.70 / read $0.07 per 1M tokens (min 0 tokens, 5-min lifetime assumed) — https://docs.mistral.ai/inference/pricing — checked 2026-12-16
-  - Batch / deferred: input $0.35 / output $1.05 (does not stack with caching) — https://docs.mistral.ai/capabilities/batch/ — checked 2026-12-16
+  - Batch / deferred: input $0.35 / output $1.05; cached read $0.035 — https://docs.mistral.ai/capabilities/batch/ — checked 2026-12-16
   - Context window: 1,000,000 tokens
-  - Note: Docs pricing table ($0.70/$2.10) used; the mistral.ai/pricing FAQ quotes $0.50/$1.50 for 'Mistral Large'. Batch = stated 50% discount. Cache TTL and minimum are not documented on the pages read (5 min / 0 assumed); batch+cache stacking not documented, so not stacked.
+  - Note: Docs pricing table ($0.70/$2.10) used; the mistral.ai/pricing FAQ quotes $0.50/$1.50 for 'Mistral Large'. Batch prices, including $0.035 cached batch input, are from the table's Batch tab. Cache lifetime and minimum length are not documented on the pages read (5 min / 0 assumed).
 - Mistral Small 4 (`mistral-small-2603`): input $0.15 / output $0.60 per 1M tokens — https://docs.mistral.ai/inference/pricing — checked 2026-12-16
   - Prompt caching: not modelled (no cached price listed, or write rate not captured) — https://docs.mistral.ai/inference/pricing — checked 2026-12-16
   - Batch / deferred: input $0.075 / output $0.30 (does not stack with caching) — https://docs.mistral.ai/capabilities/batch/ — checked 2026-12-16
   - Context window: 256,000 tokens
-  - Note: No cached-input price listed. Batch = stated 50% discount.
+  - Note: No cached-input price listed. Batch prices from the docs table's Batch tab.
 - Ministral 3 14B (`ministral-14b-2512`): input $0.20 / output $0.20 per 1M tokens — https://docs.mistral.ai/inference/pricing — checked 2026-12-16
   - Prompt caching: not modelled (no cached price listed, or write rate not captured) — https://docs.mistral.ai/inference/pricing — checked 2026-12-16
   - Batch / deferred: input $0.10 / output $0.10 (does not stack with caching) — https://docs.mistral.ai/capabilities/batch/ — checked 2026-12-16
   - Context window: 256,000 tokens
-  - Note: Batch = stated 50% discount.
+  - Note: Batch prices from the docs table's Batch tab.
 - Ministral 3 8B (`ministral-8b-2512`): input $0.15 / output $0.15 per 1M tokens — https://docs.mistral.ai/inference/pricing — checked 2026-12-16
   - Prompt caching: not modelled (no cached price listed, or write rate not captured) — https://docs.mistral.ai/inference/pricing — checked 2026-12-16
   - Batch / deferred: input $0.075 / output $0.075 (does not stack with caching) — https://docs.mistral.ai/capabilities/batch/ — checked 2026-12-16
   - Context window: 256,000 tokens
-  - Note: Batch = stated 50% discount.
+  - Note: Batch prices from the docs table's Batch tab.
 - Ministral 3 3B (`ministral-3b-2512`): input $0.10 / output $0.10 per 1M tokens — https://docs.mistral.ai/inference/pricing — checked 2026-12-16
   - Prompt caching: not modelled (no cached price listed, or write rate not captured) — https://docs.mistral.ai/inference/pricing — checked 2026-12-16
   - Batch / deferred: input $0.05 / output $0.05 (does not stack with caching) — https://docs.mistral.ai/capabilities/batch/ — checked 2026-12-16
   - Context window: 256,000 tokens
-  - Note: Batch = stated 50% discount.
+  - Note: Batch prices from the docs table's Batch tab.
 
 ## DeepSeek
 

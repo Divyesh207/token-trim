@@ -77,18 +77,18 @@
       "tier_label": "flagship", "status": "current", "context_window": 1050000, "max_output": 128000,
       "cache_ttl_minutes": 30, "cache_min_tokens": 1024,
       "bands": [
-        {"max_prompt_tokens": 272000, "input": 8.0, "output": 40.0, "cache_read": 0.4, "cache_write": 10.0, "batch_input": 4.0, "batch_output": 20.0, "batch_cache_read": 0.2, "batch_cache_write": null},
-        {"max_prompt_tokens": null, "input": 16.0, "output": 60.0, "cache_read": null, "cache_write": null, "batch_input": null, "batch_output": null, "batch_cache_read": null, "batch_cache_write": null}
+        {"max_prompt_tokens": 272000, "input": 8.0, "output": 40.0, "cache_read": 0.4, "cache_write": 10.0, "batch_input": 4.0, "batch_output": 20.0, "batch_cache_read": 0.2, "batch_cache_write": 5.0},
+        {"max_prompt_tokens": null, "input": 16.0, "output": 60.0, "cache_read": 0.8, "cache_write": 20.0, "batch_input": 8.0, "batch_output": 30.0, "batch_cache_read": 0.4, "batch_cache_write": 10.0}
       ],
-      "price_note": "Long-context (>272K input) cache-write and batch rates were not captured, so caching and batch are not modelled above 272K."
+      "price_note": "For GPT-6.3 Astra, Long rates apply to the entire request once input exceeds 272K tokens."
     },
     {
       "id": "gpt-6.2-sol", "provider": "openai", "name": "GPT-6.2 Sol", "api_id": "gpt-6.2-sol",
       "tier_label": "mid", "status": "current", "context_window": 1050000, "max_output": 128000,
       "cache_ttl_minutes": 30, "cache_min_tokens": 1024,
       "bands": [
-        {"max_prompt_tokens": 272000, "input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write": 2.5, "batch_input": 1.0, "batch_output": 5.0, "batch_cache_read": 0.05, "batch_cache_write": null},
-        {"max_prompt_tokens": null, "input": 4.0, "output": 15.0, "cache_read": null, "cache_write": null, "batch_input": null, "batch_output": null, "batch_cache_read": null, "batch_cache_write": null}
+        {"max_prompt_tokens": 272000, "input": 2.0, "output": 10.0, "cache_read": 0.1, "cache_write": 2.5, "batch_input": 1.0, "batch_output": 5.0, "batch_cache_read": 0.05, "batch_cache_write": 1.25},
+        {"max_prompt_tokens": null, "input": 4.0, "output": 15.0, "cache_read": 0.2, "cache_write": 5.0, "batch_input": 2.0, "batch_output": 7.5, "batch_cache_read": 0.1, "batch_cache_write": 2.5}
       ],
       "price_note": null
     },
@@ -97,8 +97,8 @@
       "tier_label": "mid", "status": "current", "context_window": 1050000, "max_output": 128000,
       "cache_ttl_minutes": 30, "cache_min_tokens": 1024,
       "bands": [
-        {"max_prompt_tokens": 272000, "input": 1.0, "output": 5.0, "cache_read": 0.05, "cache_write": 1.25, "batch_input": 0.5, "batch_output": 2.5, "batch_cache_read": 0.025, "batch_cache_write": null},
-        {"max_prompt_tokens": null, "input": 2.0, "output": 7.5, "cache_read": null, "cache_write": null, "batch_input": null, "batch_output": null, "batch_cache_read": null, "batch_cache_write": null}
+        {"max_prompt_tokens": 272000, "input": 1.0, "output": 5.0, "cache_read": 0.05, "cache_write": 1.25, "batch_input": 0.5, "batch_output": 2.5, "batch_cache_read": 0.025, "batch_cache_write": 0.625},
+        {"max_prompt_tokens": null, "input": 2.0, "output": 7.5, "cache_read": 0.1, "cache_write": 2.5, "batch_input": 1.0, "batch_output": 3.75, "batch_cache_read": 0.05, "batch_cache_write": 1.25}
       ],
       "price_note": null
     },
@@ -107,8 +107,8 @@
       "tier_label": "small", "status": "current", "context_window": 1050000, "max_output": 128000,
       "cache_ttl_minutes": 30, "cache_min_tokens": 1024,
       "bands": [
-        {"max_prompt_tokens": 272000, "input": 0.1, "output": 0.5, "cache_read": 0.01, "cache_write": 0.125, "batch_input": 0.05, "batch_output": 0.25, "batch_cache_read": 0.005, "batch_cache_write": null},
-        {"max_prompt_tokens": null, "input": 0.2, "output": 0.75, "cache_read": null, "cache_write": null, "batch_input": null, "batch_output": null, "batch_cache_read": null, "batch_cache_write": null}
+        {"max_prompt_tokens": 272000, "input": 0.1, "output": 0.5, "cache_read": 0.01, "cache_write": 0.125, "batch_input": 0.05, "batch_output": 0.25, "batch_cache_read": 0.005, "batch_cache_write": 0.0625},
+        {"max_prompt_tokens": null, "input": 0.2, "output": 0.75, "cache_read": 0.02, "cache_write": 0.25, "batch_input": 0.1, "batch_output": 0.375, "batch_cache_read": 0.01, "batch_cache_write": 0.125}
       ],
       "price_note": null
     },
@@ -318,9 +318,9 @@
       "tier_label": "flagship", "status": "current", "context_window": 1000000, "max_output": null,
       "cache_ttl_minutes": 5, "cache_min_tokens": 0,
       "bands": [
-        {"max_prompt_tokens": null, "input": 0.7, "output": 2.1, "cache_read": 0.07, "cache_write": null, "batch_input": 0.35, "batch_output": 1.05, "batch_cache_read": null, "batch_cache_write": null}
+        {"max_prompt_tokens": null, "input": 0.7, "output": 2.1, "cache_read": 0.07, "cache_write": null, "batch_input": 0.35, "batch_output": 1.05, "batch_cache_read": 0.035, "batch_cache_write": null}
       ],
-      "price_note": "Docs pricing table ($0.70/$2.10) used; the mistral.ai/pricing FAQ quotes $0.50/$1.50 for 'Mistral Large'. Batch = stated 50% discount. Cache TTL and minimum are not documented on the pages read (5 min / 0 assumed); batch+cache stacking not documented, so not stacked."
+      "price_note": "Docs pricing table ($0.70/$2.10) used; the mistral.ai/pricing FAQ quotes $0.50/$1.50 for 'Mistral Large'. Batch prices, including $0.035 cached batch input, are from the table's Batch tab. Cache lifetime and minimum length are not documented on the pages read (5 min / 0 assumed)."
     },
     {
       "id": "mistral-small-4", "provider": "mistral", "name": "Mistral Small 4", "api_id": "mistral-small-2603",
@@ -329,7 +329,7 @@
       "bands": [
         {"max_prompt_tokens": null, "input": 0.15, "output": 0.6, "cache_read": null, "cache_write": null, "batch_input": 0.075, "batch_output": 0.3, "batch_cache_read": null, "batch_cache_write": null}
       ],
-      "price_note": "No cached-input price listed. Batch = stated 50% discount."
+      "price_note": "No cached-input price listed. Batch prices from the docs table's Batch tab."
     },
     {
       "id": "ministral-3-14b", "provider": "mistral", "name": "Ministral 3 14B", "api_id": "ministral-14b-2512",
@@ -338,7 +338,7 @@
       "bands": [
         {"max_prompt_tokens": null, "input": 0.2, "output": 0.2, "cache_read": null, "cache_write": null, "batch_input": 0.1, "batch_output": 0.1, "batch_cache_read": null, "batch_cache_write": null}
       ],
-      "price_note": "Batch = stated 50% discount."
+      "price_note": "Batch prices from the docs table's Batch tab."
     },
     {
       "id": "ministral-3-8b", "provider": "mistral", "name": "Ministral 3 8B", "api_id": "ministral-8b-2512",
@@ -347,7 +347,7 @@
       "bands": [
         {"max_prompt_tokens": null, "input": 0.15, "output": 0.15, "cache_read": null, "cache_write": null, "batch_input": 0.075, "batch_output": 0.075, "batch_cache_read": null, "batch_cache_write": null}
       ],
-      "price_note": "Batch = stated 50% discount."
+      "price_note": "Batch prices from the docs table's Batch tab."
     },
     {
       "id": "ministral-3-3b", "provider": "mistral", "name": "Ministral 3 3B", "api_id": "ministral-3b-2512",
@@ -356,7 +356,7 @@
       "bands": [
         {"max_prompt_tokens": null, "input": 0.1, "output": 0.1, "cache_read": null, "cache_write": null, "batch_input": 0.05, "batch_output": 0.05, "batch_cache_read": null, "batch_cache_write": null}
       ],
-      "price_note": "Batch = stated 50% discount."
+      "price_note": "Batch prices from the docs table's Batch tab."
     },
     {
       "id": "deepseek-v4-pro", "provider": "deepseek", "name": "DeepSeek V4 Pro", "api_id": "deepseek-v4-pro",

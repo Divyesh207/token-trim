@@ -22,8 +22,10 @@ All prices are USD per 1M tokens, standard (synchronous) tier, list price.
   so no public Llama price exists to cite. The open-weight models priced publicly on Groq are
   OpenAI's gpt-oss-120b and gpt-oss-20b, which are used instead. groq.com/pricing itself listed no prices.
 - **Mistral**: the docs pricing table ($0.70/$2.10 for Mistral Large 4) disagrees with the mistral.ai/pricing
-  FAQ ($0.50/$1.50 for "Mistral Large"). The table is used. Batch prices are the documented 50% discount
-  applied to list price; Mistral's per-model batch figures were not shown.
+  FAQ ($0.50/$1.50 for "Mistral Large"). The table is used, including its Batch tab for batch prices.
+- **Spot-check:** after collecting the figures, the headline rows for Anthropic, OpenAI (Short and Long
+  context, Standard and Batch), Mistral (Standard and Batch), DeepSeek, Gemini and Groq were re-read
+  directly from the live pages on 2026-12-16.
 - Where a field is not documented on the pages read, the engine makes the conservative choice and the
   model's note says so. Nothing was filled in from memory.
 """
