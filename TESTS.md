@@ -2,7 +2,7 @@
 
 This file lists every automated test, what it covers, and how to run it. CI runs all of them on every push to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-**Totals:** 71 backend results (60 test functions in 7 files; two parametrised tests run 7 cases each) and 33 frontend tests in 7 files. All pass as of 2026-12-17.
+**Totals:** 72 backend results (61 test functions in 7 files; two parametrised tests run 7 cases each) and 33 frontend tests in 7 files. All pass as of 2026-12-17.
 
 Brief requirements:
 - **At least 5 cost-engine tests, including one proving no double-counting:** 31 engine test results (B1–B31). Double-counting is covered by B13 and B14.
@@ -107,6 +107,7 @@ The LLM is replaced with a fake that returns canned replies, so these tests chec
 | B69 | `test_groq_schema_rejection_is_reported_as_invalid_output` | Groq's `400 json_validate_failed` is treated as invalid output |
 | B70 | `test_json_schema_matches_the_pydantic_model` | The schema sent to the LLM and the validator agree field for field |
 | B71 | `test_prompts_doc_quotes_the_live_prompt` | PROMPTS.md contains the prompt the code sends |
+| B72 | `test_production_refuses_the_placeholder_ip_salt` | Production won't hash IPs with the known development salt (reversible), so the intake stays off until a real salt is set |
 
 Not covered by automated tests: `PostgresStore` SQL runs only against a real database. It's checked by hand against Neon once the database is connected (see BUILD_LOG.md).
 

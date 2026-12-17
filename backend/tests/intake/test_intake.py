@@ -303,3 +303,11 @@ def test_json_schema_matches_the_pydantic_model() -> None:
 def test_prompts_doc_quotes_the_live_prompt() -> None:
     doc = (ROOT / "PROMPTS.md").read_text(encoding="utf-8")
     assert SYSTEM_PROMPT_TEMPLATE in doc
+
+
+def test_production_refuses_the_placeholder_ip_salt() -> None:
+    from app.core.config import DEV_SALT, Settings
+
+    assert not Settings(app_env="production", ip_hash_salt=DEV_SALT).has_safe_ip_salt
+    assert Settings(app_env="production", ip_hash_salt="a-long-random-secret").has_safe_ip_salt
+    assert Settings(app_env="development", ip_hash_salt=DEV_SALT).has_safe_ip_salt

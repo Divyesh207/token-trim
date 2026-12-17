@@ -33,7 +33,7 @@ INTAKE_LIMITS = (
 
 def get_llm_client() -> LLMClient | None:
     settings = get_settings()
-    if not settings.ai_intake_enabled or not settings.groq_api_key:
+    if not settings.ai_intake_enabled or not settings.groq_api_key or not settings.has_safe_ip_salt:
         return None
     return GroqClient(settings.groq_api_key, system_certs=settings.http_system_certs)
 

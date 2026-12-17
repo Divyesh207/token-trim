@@ -124,7 +124,7 @@ Checks run in this order, cheapest first, so a rejected request never reaches th
 | # | Check | Limit | When it trips |
 |---|---|---|---|
 | 1 | Input length | 15–2,000 characters (also `maxLength` in the browser) | `422`, with the field error |
-| 2 | AI switched on | `GROQ_API_KEY` set, `AI_INTAKE_ENABLED` true, and a database in production | `503 ai_unavailable` |
+| 2 | AI switched on | `GROQ_API_KEY` set, `AI_INTAKE_ENABLED` true, and in production a database and a non-placeholder `IP_HASH_SALT` | `503 ai_unavailable` |
 | 3 | Per-IP rate limit | 5 a minute and 30 a day | `429 rate_limited` with `Retry-After` |
 | 4 | Daily spend cap | `LLM_DAILY_CAP_USD`, default $1, hard maximum $5 in config validation | `503 daily_cap_reached` |
 | 5 | Call bounds | `max_completion_tokens` 3,000, 15 s timeout, `reasoning_effort` low | `502 ai_failed` |

@@ -7,6 +7,9 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
+#: Placeholder salt for local development. A known salt makes IP hashes reversible (IPv4 is only
+#: 2^32 values), so production refuses to hash IPs with it.
+DEV_SALT = "dev-only-salt-change-me"
 
 
 class Settings(BaseSettings):
@@ -20,7 +23,7 @@ class Settings(BaseSettings):
     database_url: str | None = None
     groq_api_key: str | None = None
     resend_api_key: str | None = None
-    ip_hash_salt: str = Field(default="dev-only-salt-change-me")
+    ip_hash_salt: str = Field(default=DEV_SALT)
     llm_daily_cap_usd: float = Field(default=1.0, ge=0, le=5)
     #: Turn the AI intake off without a deploy; the manual form keeps working.
     ai_intake_enabled: bool = True
@@ -30,6 +33,10 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @property
+    def has_safe_ip_salt(self) -> bool:
+        return not self.is_production or self.ip_hash_salt not in (DEV_SALT, "change-me", "")
 
 
 @lru_cache
