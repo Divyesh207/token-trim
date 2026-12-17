@@ -32,7 +32,7 @@ These will be replaced with real quotes, with permission, once real users have t
 ## FAQ
 
 **Is my data stored?**
-Not when you run an estimate: your workload is calculated and returned, and the draft stays in your own browser. If you use the plain-English box, that text is sent to Groq to fill in the form and is not stored by us; for rate limiting we keep only a salted hash of your IP address. Nothing else is saved unless you choose to save or share a report.
+Your draft stays in your own browser. When you calculate, the workload and its results are saved under a random link so the report can be shared; that record has no name or email, only a salted hash of your IP address for rate limiting. If you enter your email (to get the report, a call or price alerts), it's stored separately with any company, role and spend band you add, and never appears on the public page. Text in the plain-English box is sent to Groq to fill in the form and is not stored by us.
 
 **How accurate is this?**
 The arithmetic is exact for the numbers you enter, using list prices read from each provider's official page on 16 Dec 2026. Your real bill will differ by as much as your averages and traffic patterns do. Assumptions (cache hit rate, routing share) are shown on every report.
@@ -46,4 +46,4 @@ A model is only suggested if a public benchmark (Artificial Analysis, Arena) pla
 **What is Meterline?**
 Meterline (fictional, for this assignment) sells committed-use LLM capacity and runs a routing gateway. Reports show what a 20% committed-capacity discount would add, separately from the savings you can capture yourself.
 
-> Note to keep this honest: the "Is my data stored?" answer must be re-checked when report saving and lead capture ship in Phase 5. At that point a saved report stores the workload and the email (if given), and the public share page strips the email and company name.
+> The "Is my data stored?" answer was updated on 18 Dec 2026 when report saving and lead capture shipped. It matches the `reports` and `leads` tables described in ARCHITECTURE.md.

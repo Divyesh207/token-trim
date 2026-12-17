@@ -4,12 +4,13 @@ TokenTrim is a free LLM API cost optimizer. An engineer or founder describes the
 
 Built for the Credex Web Development Internship, Round 1 (the brief's fictional client is **Meterline**, which sells committed-use LLM capacity).
 
-> **Status (2026-12-17):** Phases 1–4 done:
+> **Status (2026-12-18):** Phases 1–5 done, so all six MVP features are built:
 > - source-cited pricing catalogue (6 providers, 36 models) and the deterministic cost engine
 > - the web app: landing page, multi-line workload form that survives reloads, results dashboard
 > - the plain-English AI intake (Groq gpt-oss-120b, schema-validated, with per-IP rate limits and a hard daily spend cap)
+> - saved reports in Neon with a public link (`/r/{id}`), a generated preview image and X card tags; email capture for the report, a Meterline call request and price-drop alerts, with a provider-agnostic email layer (Resend wired up)
 >
-> Still to come: saved and shareable reports with email capture (Phase 5). This README is updated as each phase lands.
+> Still to come: screenshots, the demo video and the remaining written documents.
 
 - **Live URL:** https://token-trim-woad.vercel.app
 - **Demo video:** _not recorded yet_
@@ -26,7 +27,7 @@ cp .env.example .env
 uv sync
 uv run uvicorn app.main:app --reload --port 8000
 
-# Frontend (http://localhost:5173, proxies /api to the backend)
+# Frontend (http://localhost:5173, proxies /api, /r and /og to the backend)
 cd frontend
 npm install
 npm run dev
@@ -36,6 +37,10 @@ npm run dev
 
 - `GET /api/models`: the model catalogue with list prices
 - `POST /api/estimate`: run the cost engine on `{ "lines": [ ... ] }`
+- `POST /api/reports`: run the engine on a workload and save the result; returns the report's public id and URL. Rate-limited (20 a minute, 300 a day per IP)
+- `GET /api/reports/{id}`: the public version of a saved report (no email or company)
+- `POST /api/leads`: email capture for a saved report (`kind`: `save_report`, `meterline_call` or `price_alert`), with optional company, role and spend band. Rate-limited; sends the confirmation email
+- `GET /r/{id}`: the share page, served with Open Graph and X card tags; `GET /og/{id}.png`: its 1200×630 preview image
 - `POST /api/intake`: turn `{ "description": "..." }` (15–2,000 characters) into form lines for review. It's the only endpoint that calls an LLM, and it's rate-limited and spend-capped. It needs `GROQ_API_KEY`; locally, limits are kept in memory, and in production without `DATABASE_URL` it's switched off. See [ARCHITECTURE.md](ARCHITECTURE.md#ai-intake-and-abuse-protection).
 
 Interactive docs are at `http://127.0.0.1:8000/api/docs` when running locally.
@@ -59,11 +64,14 @@ See [`backend/.env.example`](backend/.env.example). In production they are set i
 |---|---|
 | `APP_ENV` | `development` / `production` (production hides the API docs) |
 | `PUBLIC_BASE_URL` | Absolute site URL, used in share links and OG tags |
-| `DATABASE_URL` | Neon Postgres pooled connection string (rate limits and the LLM spend ledger). `TOKEN_TRIM_DATABASE_URL`, the name Vercel's Neon integration gives it with this project's prefix, also works. Without it, production switches the AI intake off |
+| `DATABASE_URL` | Neon Postgres pooled connection string (rate limits, the LLM spend ledger, saved reports and leads). `TOKEN_TRIM_DATABASE_URL`, the name Vercel's Neon integration gives it with this project's prefix, also works. Without it, production switches the AI intake and report saving off (results still work) |
 | `GROQ_API_KEY` | Groq key for the plain-English intake |
 | `AI_INTAKE_ENABLED` | `false` switches the AI intake off without a deploy; the form keeps working |
 | `HTTP_SYSTEM_CERTS` | `true` to verify TLS against the OS certificate store (local machines behind TLS inspection) |
-| `RESEND_API_KEY` | Resend key for the report email |
+| `EMAIL_PROVIDER` | `resend` (default) or `none`. With `none`, or no key, leads are stored and no email is sent |
+| `RESEND_API_KEY` | Resend key for the confirmation emails |
+| `EMAIL_FROM` | Sender, default `TokenTrim <onboarding@resend.dev>` (Resend's shared address: only delivers to the Resend account owner until a domain is verified) |
+| `EMAIL_DAILY_CAP` | Emails sent per day before sending pauses (default 80, under Resend's 100/day free quota) |
 | `IP_HASH_SALT` | Salt for hashing visitor IPs before storage |
 | `LLM_DAILY_CAP_USD` | Hard daily cap on LLM spend in USD, default 1, maximum 5 |
 
@@ -88,6 +96,9 @@ Trade-offs, recorded as they're made. The README will keep the five strongest at
    - Cheap models with no benchmark score on the sources we used (Ministral 3, gpt-oss-20b) can be entered as your current model, but are never recommended.
 5. **Announced price changes inside the launch window are applied now.**
    - Gemini 3.8 Flash doubles on 1 Jan 2027, and Gemini 4 cache writes start costing extra on 12 Jan 2027. A report someone reads in January would be wrong otherwise.
+6. **Reports and contact details live in separate tables.**
+   - A saved report holds only the workload and the engine's result, so the public page is built without ever reading an email or company name. Free-text labels are still scrubbed of any company named on the report's leads.
+   - The cost is one extra query on public reads. The page also saves every calculated report, not only emailed ones, so every result has a link to share; rows are small JSON and a per-IP limit caps them.
 
 ## Project documents
 

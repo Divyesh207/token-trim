@@ -2,11 +2,11 @@
 
 This file lists every automated test, what it covers, and how to run it. CI runs all of them on every push to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-**Totals:** 77 backend results (63 test functions in 7 files; three parametrised tests run 7, 7 and 4 cases) and 33 frontend tests in 7 files. All pass as of 2026-12-17.
+**Totals:** 114 backend results (87 test functions in 8 files; seven are parametrised) and 42 frontend tests in 8 files. All pass as of 2026-12-18.
 
 Brief requirements:
 - **At least 5 cost-engine tests, including one proving no double-counting:** 31 engine test results (B1–B31). Double-counting is covered by B13 and B14.
-- **At least 2 tests on validating LLM output:** not written yet. These land with the intake feature in Phase 4.
+- **At least 2 tests on validating LLM output:** B47–B57 (see the AI intake section).
 
 ## How to run
 
@@ -118,6 +118,40 @@ Not covered by automated tests: `PostgresStore` SQL runs only against a real dat
 - Requests 6–7 got `429` with `Retry-After`.
 - The `llm_spend_daily` row showed 5 calls and $0.003313 committed: four real costs, and the refused call's reservation released.
 
+## Backend: saved reports, sharing and leads (`backend/tests/test_reports.py`)
+
+The database is replaced by the in-memory repository and the email provider by a recorder, so these tests check what gets stored, what the public sees, and what happens when the provider fails or the form is abused.
+
+| # | Test | What it proves |
+|---|---|---|
+| B78 | `test_report_is_saved_with_the_engine_result_workload_and_pricing_version` | **Report creation and retrieval:** the stored report has the server-computed result, the workload and the pricing version, and the public endpoint returns them |
+| B79 | `test_report_ids_are_unique_random_and_url_safe` | **Unique URLs:** 15 reports get 15 different 11-character URL-safe ids |
+| B80 | `test_client_supplied_numbers_are_never_stored` | A forged `totals` in the request is rejected; only the server's numbers are saved |
+| B81–B84 | `test_unknown_or_malformed_report_ids_are_404[...]` (4 cases) | Unknown, malformed, SQL-looking and over-long ids get 404 |
+| B85 | `test_report_creation_is_rate_limited_per_ip` | The 21st report in a minute gets 429 |
+| B86 | `test_saving_is_switched_off_without_storage` | No database: 503 `storage_unavailable` (the page then calculates without saving) |
+| B87 | `test_public_report_never_contains_email_or_company` | **Public privacy:** after a lead with email and company, neither appears in the public JSON or the share page, and a label naming the company or an email is redacted |
+| B88 | `test_share_page_has_open_graph_and_x_card_tags` | **Link preview:** `/r/{id}` has the savings title, `og:image`, `og:url` and `twitter:card=summary_large_image`, keeps the app's script, and replaces the generic title |
+| B89 | `test_share_page_for_unknown_report_is_404_and_noindex` | A missing report's page is 404 and `noindex`, with no image tag |
+| B90 | `test_share_page_falls_back_when_index_html_is_unavailable` | If the app shell can't be fetched, a minimal page with the same tags is served |
+| B91 | `test_index_html_is_only_fetched_from_our_own_origins` | A spoofed Host header can't make the server fetch another site |
+| B92 | `test_og_image_is_a_1200x630_png_that_differs_per_report` | **OG image generation:** a 1200×630 PNG, immutable cache header, different per report, 404 for unknown ids |
+| B93 | `test_lead_is_stored_and_emailed_with_the_report_link` | **Lead creation:** email normalised, company trimmed, role and spend band stored; the email contains the report link |
+| B94–B95 | `test_meterline_call_and_price_alert_requests_are_stored_and_confirmed[...]` (2 cases) | The Meterline call request and the price-drop signup are real stored leads with a confirmation email |
+| B96–B103 | `test_lead_form_rejects_invalid_input[...]` (8 cases) | **Input validation:** bad or over-long email, over-long company, unknown role, spend band or purpose, extra fields: 422 and nothing stored |
+| B104 | `test_honeypot_submission_looks_fine_but_stores_and_sends_nothing` | **Spam protection:** a filled honeypot gets a normal-looking reply, and nothing is stored or sent |
+| B105 | `test_lead_for_unknown_report_is_404` | Leads must belong to a real report |
+| B106 | `test_lead_form_is_rate_limited_per_ip` | **Lead-form rate limit:** the 6th lead in a minute gets 429 with `Retry-After` |
+| B107 | `test_same_request_twice_is_not_stored_or_emailed_twice` | One lead and one email per address, report and purpose |
+| B108 | `test_one_address_gets_at_most_three_emails_a_day` | The form can't be used to flood someone's inbox |
+| B109 | `test_provider_failure_keeps_the_lead_and_says_so` | **Provider failure:** the lead is kept, marked `failed`, and the response gives the report link |
+| B110 | `test_without_an_email_provider_leads_are_still_stored` | No email configured: leads are stored, marked `not_configured` |
+| B111 | `test_resend_adapter_sends_the_expected_request` | **Email delivery:** the Resend request has the right URL, auth header, sender, recipient, subject, text and HTML |
+| B112–B113 | `test_resend_adapter_raises_on_rejection[...]` (2 cases) | A 403 (unverified-domain rule) or 500 from Resend raises `EmailError` with the status |
+| B114 | `test_resend_adapter_raises_when_unreachable` | A network failure raises `EmailError` rather than crashing the request |
+
+Not covered by automated tests: `PostgresReportRepo` SQL runs only against a real database, and real delivery through Resend needs a key. Both are checked by hand on the live site (see BUILD_LOG.md for what was verified and when).
+
 ## Frontend (Vitest + Testing Library, `frontend/src/`)
 
 | # | File | Test | Covers |
@@ -151,8 +185,16 @@ Not covered by automated tests: `PostgresStore` SQL runs only against a real dat
 | F31 | `lib/api.test.ts` | reads {code, message} error bodies | Error parsing |
 | F32 | `pages/AuditPage.test.tsx` | fills the form from the AI intake, marks guesses, and can undo | Intake → review → undo flow |
 | F33 | `pages/AuditPage.test.tsx` | keeps the manual form usable with a clear message when the AI is unavailable | Fallback when the AI is off or capped |
+| F34 | `pages/AuditPage.test.tsx` | saves the report on the server so it gets a share link | Calculate stores the report id, URL and workload |
+| F35 | `pages/AuditPage.test.tsx` | still shows results, without a share link, when saving is unavailable | Falls back to `/api/estimate` on 503 |
+| F36 | `pages/ResultsPage.test.tsx` | offers a share link and an email form once the report is saved | Share box (copy, X link) and save form |
+| F37 | `pages/ResultsPage.test.tsx` | says sharing is unavailable when the report could not be saved | No dead forms without a report id |
+| F38 | `pages/ResultsPage.test.tsx` | lets a high-savings visitor request a Meterline call, sending the lead to the server | **Meterline CTA works:** posts `kind: meterline_call` with an empty honeypot and shows the confirmation |
+| F39 | `pages/ResultsPage.test.tsx` | offers the price-drop signup when the setup is efficient, and validates the email first | **Price-drop signup** exists; invalid email sends nothing |
+| F40 | `pages/ResultsPage.test.tsx` | shows the report link when the email could not be sent | Provider failure is explained in the UI |
+| F41 | `pages/SharedReportPage.test.tsx` | shows the saved models, volumes and savings, with no lead form | Public page content |
+| F42 | `pages/SharedReportPage.test.tsx` | says so when the report does not exist | Missing report |
 
 ## Still to come
 
-- **Phase 4:** at least 2 tests on validating LLM intake output (schema pass/fail, fallback on invalid JSON or timeout), plus rate-limit and spend-cap tests.
-- **Phase 5:** report persistence, PII stripping on public reports, OG image endpoint.
+- An end-to-end browser test of the whole flow (calculate, share, open the link) is done by hand for now; see BUILD_LOG.md.

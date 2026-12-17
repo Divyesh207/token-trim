@@ -1,6 +1,6 @@
 # Architecture
 
-> Living document. Sections marked _planned_ describe the design we're building toward. They are updated to match the code as each phase lands. Built so far: deployment skeleton (Phase 1), pricing catalogue + cost engine (Phase 2), the landing page, workload form and results dashboard (Phase 3), and the plain-English AI intake with rate limits and a daily spend cap (Phase 4).
+> Living document. Sections marked _planned_ describe the design we're building toward. They are updated to match the code as each phase lands. Built so far: deployment skeleton (Phase 1), pricing catalogue + cost engine (Phase 2), the landing page, workload form and results dashboard (Phase 3), the plain-English AI intake with rate limits and a daily spend cap (Phase 4), and saved, shareable reports with lead capture and email (Phase 5).
 
 ## System diagram
 
@@ -10,9 +10,9 @@ flowchart LR
   U -->|/api/*  /r/*  /og/*| F[Vercel Python function<br/>FastAPI]
   F --> E[Cost engine<br/>pure Python, no I/O]
   E --> C[(pricing.json + tiers.json<br/>versioned, source-cited)]
-  F -->|rate limits, spend ledger| DB[(Neon Postgres)]
+  F -->|rate limits, spend ledger,<br/>reports, leads| DB[(Neon Postgres)]
   F -->|intake only| G[Groq API<br/>gpt-oss-120b]
-  F -->|planned| M[Resend<br/>report email]
+  F -->|lead confirmations| M[Resend<br/>behind an EmailSender interface]
 ```
 
 ## Data flow
@@ -23,10 +23,10 @@ flowchart LR
    - The output is validated in code against a Pydantic schema, the catalogue and the engine's limits.
    - Valid lines come back with a flag on each inferred field. The user reviews and edits them in the normal form before anything is calculated.
    - Any failure returns `{code, message}`, and the UI keeps the manual form with that message. See [AI intake and abuse protection](#ai-intake-and-abuse-protection).
-3. **Cost engine** _(built)_. `POST /api/estimate` validates the workload and runs `optimize_workload`. It is deterministic Python over the catalogue: no LLM and no storage.
-4. **Results** _(built)_. The latest report is kept in `localStorage` and rendered at `/results`.
-5. **Saved report** _(Phase 5)_. `POST /api/reports` stores a snapshot of the engine result plus `pricing_version`, so a shared link never changes when prices do.
-6. **Lead capture and sharing** _(Phase 5)_. Email capture happens after results are shown. `/r/{slug}` is served as HTML with per-report Open Graph tags, and `/og/{slug}.png` is generated on the server.
+3. **Cost engine and saved report** _(built)_. "Calculate" calls `POST /api/reports`, which validates the workload, runs `optimize_workload` on the server (numbers from the browser are never trusted), and stores the workload, the full result and its `pricing_version` under a random 11-character id. A shared link never changes when prices do. If saving is unavailable (no database, or the visitor hit the rate limit), the page falls back to `POST /api/estimate`, which calculates without storing, and the results show without a share link.
+4. **Results** _(built)_. The latest report and its id are kept in `localStorage` and rendered at `/results`.
+5. **Lead capture** _(built)_. Only after results are shown: "Email me this report" on every report, "Request a call with Meterline" above $1,000/month of savings, and "Tell me when prices drop" below $50/month. All three post to `POST /api/leads`. See [Saved reports, sharing and leads](#saved-reports-sharing-and-leads).
+6. **Sharing** _(built)_. `/r/{id}` is served by the API as the app's `index.html` with per-report title, description, Open Graph and X card tags, and `/og/{id}.png` is drawn on the server. The app then loads `GET /api/reports/{id}`, the public version, and renders it read-only with a "run your own audit" call to action.
 
 ## The cost engine (`backend/app/engine/`)
 
@@ -88,9 +88,10 @@ With a 5-minute lifetime, 1,000 requests a month gives about an 11% hit rate, an
 
 | Path | Responsibility |
 |---|---|
-| `pages/` | `LandingPage` (in the main bundle); `AuditPage`, `ResultsPage` and `NotFoundPage` are lazy-loaded with `React.lazy`, so the landing page stays light for Lighthouse. |
+| `pages/` | `LandingPage` (in the main bundle); `AuditPage`, `ResultsPage`, `SharedReportPage` (`/r/:id`) and `NotFoundPage` are lazy-loaded with `React.lazy`, so the landing page stays light for Lighthouse. |
 | `features/workload/` | Form model (`draft.ts`: string-backed fields, validation mirroring the API, the brief's example), `LineEditor`, and the `useWorkloadDraft` autosave hook. |
 | `features/results/` | Lever chart (one stacked bar plus an accessible table), per-line cards with the top-3 alternatives, and the verdict banners (Meterline above $1,000/month, "already efficient" below $50). |
+| `features/report/` | `ReportView` (shared by the owner's results and the public page), `LeadForm` (email, optional company, role and spend band, plus a honeypot), `ShareBox` (copy link, post on X, LinkedIn) and the workload table. |
 | `lib/` | Typed API client with timeouts and readable errors, `localStorage` helpers that ignore corrupt data, formatting, and TypeScript mirrors of the API types. |
 | `components/` | Layout (skip link, header, footer), small UI primitives, scroll handling. |
 
@@ -111,7 +112,7 @@ Design choices:
   - The engine is pure functions, which are simple to test with pytest.
   - Trade-off: every recalculation is an API round trip (~100 ms) rather than running in the browser.
 - **One Vercel project.** The static frontend and the Python function share one origin: no CORS, one deploy, and no sleeping free-tier server.
-- **Neon Postgres.** Free tier with serverless-friendly pooled connections, and real SQL for rate limits and the LLM spend ledger now, and reports and leads in Phase 5. Accessed with `psycopg` 3 and plain SQL: two tables don't need an ORM.
+- **Neon Postgres.** Free tier with serverless-friendly pooled connections, and real SQL for rate limits and the LLM spend ledger now, reports and leads. Accessed with `psycopg` 3 and plain SQL: four tables don't need an ORM.
 - **Groq.** Free tier and fast. Groq's Llama models are Enterprise-only ("Contact Sales"), and the free key we tested on 17 Dec lists no Llama chat model, so the intake uses `openai/gpt-oss-120b`, an open-weight model with strict JSON-schema output.
 - **Prices in versioned JSON, not the database.** They get code review, a cited source per row and CI tests. Each stored report records `pricing_version`.
 
@@ -154,6 +155,57 @@ llm_spend_daily     (day date PRIMARY KEY, committed_usd numeric(12,6), calls in
 
 **What the LLM can't do:** it sees no prices and its output has no field for a cost. It can only propose form values, each validated and shown to the user, with inferred ones marked, before anything is calculated.
 
+## Saved reports, sharing and leads
+
+Code: [`backend/app/api/routes/reports.py`](backend/app/api/routes/reports.py), [`backend/app/reports/`](backend/app/reports/), [`backend/app/mailer/`](backend/app/mailer/), [`frontend/src/features/report/`](frontend/src/features/report/).
+
+Tables, created on first use next to the two above:
+
+```sql
+reports (id text PRIMARY KEY, created_at, pricing_version, tiers_version,
+         workload jsonb, result jsonb, current_monthly, monthly_savings, verdict,
+         creator_key)   -- salted IP hash, for rate limits only
+leads   (id bigserial PRIMARY KEY, created_at, report_id REFERENCES reports,
+         kind ('save_report' | 'meterline_call' | 'price_alert'),
+         email, company, role, spend_band, client_key, email_status,
+         UNIQUE (report_id, kind, email))
+```
+
+**Ids** are 8 random bytes from `secrets.token_urlsafe` (11 URL-safe characters, 64 bits), so reports can't be guessed or listed. Inserts retry on the (practically impossible) collision. Anything that isn't shaped like an id gets a 404 without a database query.
+
+**Privacy of the public version.** Contact details are only ever in `leads`. The public endpoint and share page are built from `reports` alone, plus one more step: line labels are free text, so any company named on the report's leads, and anything shaped like an email address, is replaced with `[company]` or `[email]` before the report leaves the server. Models, volumes and savings are shown, as the brief asks.
+
+**Share page and preview image.**
+- Crawlers don't run JavaScript, so `/r/{id}` is rendered by FastAPI. It fetches the site's own built `index.html` (from our own origin only, cached for 10 minutes per instance), replaces the title and description, and adds `og:*` and `twitter:card=summary_large_image` tags. People get the normal app from the same HTML. If `index.html` can't be fetched, a minimal page with the same tags and a link is returned.
+- `/og/{id}.png` is a 1200×630 PNG drawn with Pillow and its bundled font: the savings per month and per year, the share of today's spend, and the models. An "already efficient" report gets its own wording rather than "$0". A saved report never changes, so the image is cached as immutable at the CDN.
+
+**Lead-form abuse protection**, in order:
+
+| # | Check | Limit | When it trips |
+|---|---|---|---|
+| 1 | Schema | Email shape and ≤254 characters, company ≤100, role and spend band from fixed lists, no unknown fields | `422` |
+| 2 | Honeypot | A `website` field hidden from people and screen readers | Looks like success; nothing stored or sent |
+| 3 | Per-IP rate limit | 5 a minute, 20 a day (same salted-hash counters as the intake) | `429 rate_limited` with `Retry-After` |
+| 4 | Report exists | Valid id that is in `reports` | `404 report_not_found` |
+| 5 | One per purpose | `UNIQUE (report_id, kind, email)` | Stored once; no second email |
+| 6 | Per-recipient cap | 3 emails a day to any one address | Lead stored, `email_status = limited` |
+| 7 | Daily email cap | `EMAIL_DAILY_CAP`, default 80, under Resend's 100/day free quota | Lead stored, `email_status = limited` |
+
+The per-recipient cap matters because the form sends email to whatever address is typed: without it, the form could be used to flood someone else's inbox. Report creation has its own per-IP limit (20 a minute, 300 a day), and each workload is capped at 20 lines by the schema.
+
+**Email.** Routes depend on an `EmailSender` interface (`send(message)`, raising `EmailError`). `ResendSender` is the one implementation, chosen with `EMAIL_PROVIDER`; adding Postmark or SES is one class. The lead is stored before sending, and a provider failure never loses it: the response says the email couldn't be sent, and the page shows the report link instead. Each lead records `email_status` (`sent`, `failed`, `limited`, `not_configured`, `skipped`).
+
+Without a verified domain, Resend's shared `onboarding@resend.dev` sender only delivers to the address that owns the Resend account. Other recipients get the "couldn't send" path above until a domain is verified.
+
+**What the Meterline and price-drop buttons do.** Both store a lead tagged with its purpose and send a confirmation. Meterline is fictional, so a "call request" is a stored lead for its sales team, not a calendar booking. Sending actual price-drop alerts is the brief's bonus feature and isn't built; the signups are stored so it can be added.
+
 ## Scaling to 10,000 reports a day
 
-_To be written once the storage layer exists (Phase 5)._
+10,000 reports a day is about 7 a minute on average, perhaps 100 a minute at a launch-day peak. The engine is pure Python and takes a few milliseconds, so compute isn't the limit. What would need changing:
+
+1. **Database connections.** Each request opens a new Postgres connection (about 50–100 ms to Neon) and the rate limit adds another round trip. At this volume, use Neon's pooled endpoint (PgBouncer) everywhere, keep one connection per warm function instance, and combine the rate-limit hit and the insert into one transaction.
+2. **Storage.** A report row is 5–20 KB of JSON, so 10,000 a day is up to 200 MB a day, about 6 GB a month: past Neon's free tier within days. Options: store only the workload and `pricing_version` and recompute the result on read (the engine is deterministic for a pinned catalogue version, which means keeping old catalogue versions); compress `result`; or expire reports nobody has opened in 90 days.
+3. **Share traffic.** A popular report could be opened thousands of times. The OG image and the `/r/{id}` HTML are already cached at the CDN (immutable and one hour), so repeat views don't reach the function. `GET /api/reports/{id}` is `no-store` because of label redaction, and would move to a short CDN cache once redaction is applied at write time.
+4. **Rate-limit counters** are one row per IP per window, so tens of thousands of rows a day; the 2% housekeeping delete keeps that bounded. At much higher volume they'd move to Redis (Upstash) with TTLs.
+5. **Email.** At 10,000 reports a day, even a 5% email rate is 500 emails a day, past Resend's free 100/day and 3,000/month. That's the first paid service needed: Resend's paid tier or SES, with a verified domain and SPF, DKIM and DMARC records.
+6. **LLM intake.** If half of reports used the plain-English box, that's about 5,000 calls a day at about $0.001 each: about $5 a day, which is the brief's maximum. The cap would need raising deliberately, with a paid Groq tier, since the free tier's per-minute limit is already the bottleneck at about 4 calls a minute.
