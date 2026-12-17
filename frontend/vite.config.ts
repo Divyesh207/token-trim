@@ -7,10 +7,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    proxy: {
-      '/api': 'http://127.0.0.1:8000',
-      '/og': 'http://127.0.0.1:8000',
-    },
+    // Keep the browser's Host header so the API builds share links with localhost:5173.
+    proxy: Object.fromEntries(['/api', '/og', '/r/'].map((path) => [path, { target: 'http://127.0.0.1:8000', changeOrigin: false }])),
   },
   test: {
     environment: 'jsdom',

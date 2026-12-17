@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button, Spinner } from '../components/ui'
-import { estimateWorkload, fetchCatalog } from '../lib/api'
+import { ApiError, createReport, estimateWorkload, fetchCatalog } from '../lib/api'
 import { saveReport } from '../lib/storage'
 import type { IntakeResponse, ModelSummary, WorkloadLineInput } from '../lib/types'
 import { IntakePanel } from '../features/intake/IntakePanel'
@@ -54,8 +54,14 @@ export function AuditPage() {
     }
     setSubmitting(true)
     try {
-      const report = await estimateWorkload(values)
-      saveReport(report)
+      try {
+        const saved = await createReport(values)
+        saveReport(saved.report, { id: saved.id, url: saved.url, workload: values })
+      } catch (e: unknown) {
+        // Saving is optional: if storage is off or busy, still show the results, just without a share link.
+        if (!(e instanceof ApiError) || e.status === 422) throw e
+        saveReport(await estimateWorkload(values), { workload: values })
+      }
       navigate('/results')
     } catch (e: unknown) {
       setSubmitError(e instanceof Error ? e.message : 'Something went wrong. Please try again.')

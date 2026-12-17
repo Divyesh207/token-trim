@@ -19,7 +19,7 @@ function ActionHeadline({ line }: { line: LineResult }) {
     return (
       <>
         <span>Keep {line.model_name}</span>
-        <span className="text-slate-400">+</span>
+        <span className="text-slate-500">+</span>
         <span>
           route {formatPercent(line.routing_share)} to {line.routed_model_name}
         </span>

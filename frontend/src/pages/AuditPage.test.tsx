@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CatalogResponse, IntakeResponse } from '../lib/types'
+import { loadReport } from '../lib/storage'
+import { makeReport } from '../test/fixtures'
 import { AuditPage } from './AuditPage'
 
 const catalog: CatalogResponse = {
@@ -112,5 +114,37 @@ describe('AuditPage', () => {
     expect(await screen.findByText(/today's ai budget is used up/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/current model/i)).toBeEnabled()
     expect(screen.getByRole('button', { name: /calculate my savings/i })).toBeEnabled()
+  })
+
+  it('saves the report on the server so it gets a share link', async () => {
+    const report = makeReport()
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/reports') return new Response(JSON.stringify({ id: 'AbCdEfGhIjK', url: 'https://t.test/r/AbCdEfGhIjK', report }), { status: 201 })
+      return new Response(JSON.stringify(catalog), { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    renderPage('/audit?example=1')
+    await screen.findAllByLabelText(/^name/i)
+    fireEvent.click(screen.getByRole('button', { name: /calculate my savings/i }))
+    await waitFor(() => expect(loadReport()?.id).toBe('AbCdEfGhIjK'))
+    expect(loadReport()?.url).toBe('https://t.test/r/AbCdEfGhIjK')
+    expect(loadReport()?.workload).toHaveLength(2)
+  })
+
+  it('still shows results, without a share link, when saving is unavailable', async () => {
+    const report = makeReport()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/reports') return new Response(JSON.stringify({ detail: { code: 'storage_unavailable', message: 'off' } }), { status: 503 })
+        if (url === '/api/estimate') return new Response(JSON.stringify(report), { status: 200 })
+        return new Response(JSON.stringify(catalog), { status: 200 })
+      }),
+    )
+    renderPage('/audit?example=1')
+    await screen.findAllByLabelText(/^name/i)
+    fireEvent.click(screen.getByRole('button', { name: /calculate my savings/i }))
+    await waitFor(() => expect(loadReport()?.report.totals.monthly_savings).toBe(319.8))
+    expect(loadReport()?.id).toBeUndefined()
   })
 })

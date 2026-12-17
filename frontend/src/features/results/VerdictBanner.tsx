@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react'
 import { formatUsd } from '../../lib/format'
 import type { WorkloadReport } from '../../lib/types'
 
 /** The brief's two honest edges: a prominent Meterline offer above $1,000/month, and no invented savings below $50. */
-export function VerdictBanner({ report }: { report: WorkloadReport }) {
+/** `action` is the working call-request or alert-signup form; the public page passes a link instead. */
+export function VerdictBanner({ report, action }: { report: WorkloadReport; action?: ReactNode }) {
   const { totals, verdict } = report
   if (verdict === 'meterline') {
     return (
@@ -15,9 +17,7 @@ export function VerdictBanner({ report }: { report: WorkloadReport }) {
           At your volume, Meterline’s committed-use capacity and routing gateway can take a further 20% off the optimised bill (an assumed flat rate),
           and do the routing for you. That is {formatUsd(totals.commitment_savings * 12)} a year beyond the self-serve savings above.
         </p>
-        <p className="mt-5 inline-flex rounded-lg bg-white/10 px-4 py-2.5 text-sm font-medium text-slate-200">
-          Booking a call with Meterline arrives with report saving (in progress).
-        </p>
+        {action && <div className="mt-6 max-w-3xl">{action}</div>}
       </section>
     )
   }
@@ -31,9 +31,7 @@ export function VerdictBanner({ report }: { report: WorkloadReport }) {
           We found under $50/month of savings you could capture yourself ({formatUsd(totals.monthly_savings)}). We won’t pretend otherwise. Prices
           change often, so it’s worth checking again when they do.
         </p>
-        <p className="mt-5 inline-flex rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-slate-600 shadow-sm">
-          “Tell me when prices drop for my stack” alerts arrive with report saving (in progress).
-        </p>
+        {action && <div className="mt-6 max-w-xl">{action}</div>}
       </section>
     )
   }

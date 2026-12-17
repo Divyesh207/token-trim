@@ -1,4 +1,13 @@
-import type { CatalogResponse, IntakeResponse, WorkloadLineInput, WorkloadReport } from './types'
+import type {
+  CatalogResponse,
+  CreateReportResponse,
+  IntakeResponse,
+  LeadRequest,
+  LeadResponse,
+  PublicReport,
+  WorkloadLineInput,
+  WorkloadReport,
+} from './types'
 
 export class ApiError extends Error {
   readonly status: number
@@ -71,4 +80,17 @@ export function estimateWorkload(lines: WorkloadLineInput[]): Promise<WorkloadRe
 /** Plain-English description to reviewable form lines. Allows for the server's 15 s model timeout. */
 export function runIntake(description: string): Promise<IntakeResponse> {
   return request<IntakeResponse>('/api/intake', { method: 'POST', body: JSON.stringify({ description }) }, 25_000)
+}
+
+/** Run the engine server-side and save the result under a new public id. */
+export function createReport(lines: WorkloadLineInput[]): Promise<CreateReportResponse> {
+  return request<CreateReportResponse>('/api/reports', { method: 'POST', body: JSON.stringify({ lines }) })
+}
+
+export function fetchPublicReport(id: string): Promise<PublicReport> {
+  return request<PublicReport>(`/api/reports/${encodeURIComponent(id)}`)
+}
+
+export function submitLead(lead: LeadRequest): Promise<LeadResponse> {
+  return request<LeadResponse>('/api/leads', { method: 'POST', body: JSON.stringify(lead) }, 15_000)
 }

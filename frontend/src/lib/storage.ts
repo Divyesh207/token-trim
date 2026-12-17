@@ -1,6 +1,6 @@
 import { isLineDraft } from '../features/workload/draft'
 import type { LineDraft } from '../features/workload/draft'
-import type { WorkloadReport } from './types'
+import type { WorkloadLineInput, WorkloadReport } from './types'
 
 const DRAFT_KEY = 'tokentrim:draft:v1'
 const REPORT_KEY = 'tokentrim:report:v1'
@@ -45,6 +45,10 @@ export function clearDraft(): void {
 export interface SavedReport {
   report: WorkloadReport
   createdAt: string
+  /** Public id and URL when the report was saved on the server (absent if saving was unavailable). */
+  id?: string | null
+  url?: string | null
+  workload?: WorkloadLineInput[]
 }
 
 export function loadReport(): SavedReport | null {
@@ -55,8 +59,11 @@ export function loadReport(): SavedReport | null {
   return data as SavedReport
 }
 
-export function saveReport(report: WorkloadReport): void {
-  write(REPORT_KEY, { report, createdAt: new Date().toISOString() })
+export function saveReport(
+  report: WorkloadReport,
+  saved: { id?: string | null; url?: string | null; workload?: WorkloadLineInput[] } = {},
+): void {
+  write(REPORT_KEY, { report, createdAt: new Date().toISOString(), ...saved })
 }
 
 /** The plain-English description, kept so a reload doesn't lose it. */

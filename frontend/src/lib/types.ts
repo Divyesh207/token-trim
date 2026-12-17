@@ -156,3 +156,60 @@ export interface IntakeResponse {
   warnings: string[]
   llm_model: string
 }
+
+/** A saved report (POST /api/reports). */
+export interface CreateReportResponse {
+  id: string
+  url: string
+  report: WorkloadReport
+}
+
+/** The public version of a saved report (GET /api/reports/{id}): no email or company, labels redacted. */
+export interface PublicReport {
+  id: string
+  created_at: string
+  pricing_version: string
+  workload: { lines: WorkloadLineInput[] }
+  report: WorkloadReport
+}
+
+export type LeadKind = 'save_report' | 'meterline_call' | 'price_alert'
+
+export const ROLE_OPTIONS = [
+  ['engineer', 'Engineer'],
+  ['eng_lead', 'Engineering lead / CTO'],
+  ['founder', 'Founder / CEO'],
+  ['product', 'Product'],
+  ['finance', 'Finance / ops'],
+  ['other', 'Other'],
+] as const
+export type Role = (typeof ROLE_OPTIONS)[number][0]
+
+export const SPEND_BAND_OPTIONS = [
+  ['under_1k', 'Under $1k a month'],
+  ['1k_5k', '$1k–5k a month'],
+  ['5k_20k', '$5k–20k a month'],
+  ['20k_100k', '$20k–100k a month'],
+  ['over_100k', 'Over $100k a month'],
+  ['not_sure', 'Not sure'],
+] as const
+export type SpendBand = (typeof SPEND_BAND_OPTIONS)[number][0]
+
+export interface LeadRequest {
+  report_id: string
+  kind: LeadKind
+  email: string
+  company?: string | null
+  role?: Role | null
+  spend_band?: SpendBand | null
+  /** Honeypot: always empty for people. */
+  website?: string
+}
+
+export interface LeadResponse {
+  ok: boolean
+  email_status: 'pending' | 'sent' | 'failed' | 'not_configured' | 'limited' | 'skipped'
+  duplicate: boolean
+  report_url: string
+  message: string
+}

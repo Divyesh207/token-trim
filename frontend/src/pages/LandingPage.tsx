@@ -29,7 +29,7 @@ const STEPS = [
 const FAQ = [
   {
     q: 'Is my data stored?',
-    a: 'Not when you run an estimate: your workload is calculated and returned, and the draft stays in your own browser. If you use the plain-English box, that text is sent to Groq to fill in the form and is not stored by us; for rate limiting we keep only a salted hash of your IP address. Nothing else is saved unless you choose to save or share a report.',
+    a: 'Your draft stays in your own browser. When you calculate, the workload and its results are saved under a random link so the report can be shared; that record has no name or email, only a salted hash of your IP address for rate limiting. If you enter your email (to get the report, a call or price alerts), it’s stored separately with any company, role and spend band you add, and never appears on the public page. Text in the plain-English box is sent to Groq to fill in the form and is not stored by us.',
   },
   {
     q: 'How accurate is this?',
@@ -90,7 +90,7 @@ export function LandingPage() {
             <p className="mt-3 text-sm text-slate-600">
               Move the bot to a cheaper tier-2 model and the tagging job to a small model on batch pricing.
             </p>
-            <p className="mt-4 text-xs text-slate-400">Calculated by TokenTrim from the inputs in “Try an example”.</p>
+            <p className="mt-4 text-xs text-slate-500">Calculated by TokenTrim from the inputs in “Try an example”.</p>
           </Card>
         </div>
       </section>
