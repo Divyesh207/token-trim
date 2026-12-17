@@ -26,7 +26,14 @@ class Settings(BaseSettings):
         default=None, validation_alias=AliasChoices("DATABASE_URL", "TOKEN_TRIM_DATABASE_URL")
     )
     groq_api_key: str | None = None
+    #: Transactional email. "resend" sends through Resend when RESEND_API_KEY is set; "none" stores
+    #: leads without sending. The sender address must be allowed by the provider: Resend's shared
+    #: onboarding@resend.dev only delivers to the Resend account's own address until a domain is verified.
+    email_provider: str = Field(default="resend", description="resend | none")
     resend_api_key: str | None = None
+    email_from: str = Field(default="TokenTrim <onboarding@resend.dev>")
+    #: Stay under the provider's free daily quota (Resend: 100/day); leads are still stored past it.
+    email_daily_cap: int = Field(default=80, ge=0, le=1000)
     ip_hash_salt: str = Field(default=DEV_SALT)
     llm_daily_cap_usd: float = Field(default=1.0, ge=0, le=5)
     #: Turn the AI intake off without a deploy; the manual form keeps working.

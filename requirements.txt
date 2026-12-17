@@ -27,6 +27,8 @@ idna==3.22
     #   httpx
 opentelemetry-api==1.46.1
     # via fastapi
+pillow==13.0.0
+    # via tokentrim-backend
 psycopg==3.3.10
     # via tokentrim-backend
 psycopg-binary==3.3.10 ; implementation_name != 'pypy'

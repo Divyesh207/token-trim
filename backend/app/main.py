@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 
 from app import __version__
-from app.api.routes import engine, health, intake
+from app.api.routes import engine, health, intake, reports
 from app.core.config import get_settings
 
 
@@ -20,6 +20,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router, prefix="/api")
     app.include_router(engine.router, prefix="/api")
     app.include_router(intake.router, prefix="/api")
+    app.include_router(reports.router)  # its own /api, /r and /og paths
     return app
 
 

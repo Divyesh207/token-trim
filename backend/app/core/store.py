@@ -19,25 +19,10 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Protocol
 
 from app.core.config import get_settings
+from app.core.db import connect
 
 if TYPE_CHECKING:
     import psycopg
-
-SCHEMA_SQL = """
-CREATE TABLE IF NOT EXISTS rate_limit_counters (
-    bucket      text PRIMARY KEY,
-    hits        integer NOT NULL,
-    expires_at  timestamptz NOT NULL
-);
-CREATE INDEX IF NOT EXISTS rate_limit_counters_expires_idx ON rate_limit_counters (expires_at);
-
-CREATE TABLE IF NOT EXISTS llm_spend_daily (
-    day            date PRIMARY KEY,
-    committed_usd  numeric(12, 6) NOT NULL DEFAULT 0,
-    calls          integer NOT NULL DEFAULT 0,
-    updated_at     timestamptz NOT NULL DEFAULT now()
-);
-"""
 
 
 def utc_day() -> str:
@@ -93,16 +78,9 @@ class MemoryStore:
 class PostgresStore:
     def __init__(self, dsn: str) -> None:
         self._dsn = dsn
-        self._schema_ready = False
 
     def _connect(self) -> psycopg.Connection[tuple[Any, ...]]:
-        import psycopg  # imported lazily so tests and local dev never need a database
-
-        conn = psycopg.connect(self._dsn, autocommit=True, connect_timeout=5)
-        if not self._schema_ready:
-            conn.execute(SCHEMA_SQL)
-            self._schema_ready = True
-        return conn
+        return connect(self._dsn)
 
     def hit(self, bucket: str, ttl_seconds: int) -> int:
         with self._connect() as conn:
