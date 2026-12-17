@@ -36,7 +36,8 @@ class Settings(BaseSettings):
 
     @property
     def is_production(self) -> bool:
-        return self.app_env == "production"
+        # Tolerates values typed into a dashboard as "Production", ' production' or '"production"'.
+        return self.app_env.strip().strip("\"'").strip().lower() == "production"
 
     @property
     def ip_salt_is_placeholder(self) -> bool:

@@ -27,3 +27,11 @@ def test_database_url_is_read_from_the_vercel_neon_prefixed_name(monkeypatch: py
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("TOKEN_TRIM_DATABASE_URL", "postgresql://u:p@example.neon.tech/db")
     assert Settings(_env_file=None).database_url == "postgresql://u:p@example.neon.tech/db"
+
+
+@pytest.mark.parametrize("value", ["production", "Production", " production\n", '"production"'])
+def test_app_env_production_tolerates_dashboard_typing(value: str) -> None:
+    from app.core.config import Settings
+
+    assert Settings(_env_file=None, app_env=value).is_production
+    assert not Settings(_env_file=None, app_env="development").is_production

@@ -2,7 +2,7 @@
 
 This file lists every automated test, what it covers, and how to run it. CI runs all of them on every push to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-**Totals:** 73 backend results (62 test functions in 7 files; two parametrised tests run 7 cases each) and 33 frontend tests in 7 files. All pass as of 2026-12-17.
+**Totals:** 77 backend results (63 test functions in 7 files; three parametrised tests run 7, 7 and 4 cases) and 33 frontend tests in 7 files. All pass as of 2026-12-17.
 
 Brief requirements:
 - **At least 5 cost-engine tests, including one proving no double-counting:** 31 engine test results (B1–B31). Double-counting is covered by B13 and B14.
@@ -73,6 +73,7 @@ The engine maths tests use a small **synthetic catalogue** with round-number pri
 | B41 | `test_health_returns_ok_and_version` | `/api/health`, including config presence flags that are booleans only (no secret values) |
 | B42 | `test_unknown_api_route_is_404` | Unknown routes return 404 |
 | B73 | `test_database_url_is_read_from_the_vercel_neon_prefixed_name` | `TOKEN_TRIM_DATABASE_URL` (Vercel's Neon integration with a project prefix) is read as the database URL |
+| B74–B77 | `test_app_env_production_tolerates_dashboard_typing[...]` (4 cases) | `APP_ENV` typed as `Production`, with spaces or with quotes still switches production mode on |
 
 ## Backend: engine corrections added 17 Dec (`backend/tests/engine/test_optimizer.py`)
 
