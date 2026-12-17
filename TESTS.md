@@ -111,7 +111,12 @@ The LLM is replaced with a fake that returns canned replies, so these tests chec
 | B71 | `test_prompts_doc_quotes_the_live_prompt` | PROMPTS.md contains the prompt the code sends |
 | B72 | `test_production_refuses_the_placeholder_ip_salt` | Production won't hash IPs with the known development salt (reversible), so the intake stays off until a real salt is set |
 
-Not covered by automated tests: `PostgresStore` SQL runs only against a real database. It's checked by hand against Neon once the database is connected (see BUILD_LOG.md).
+Not covered by automated tests: `PostgresStore` SQL runs only against a real database. It was checked by hand on the live site against Neon on 17 Dec 2026. Seven intakes were sent within a minute:
+
+- Requests 1–4 succeeded.
+- Request 5 hit Groq's own free-tier limit and got the fallback message.
+- Requests 6–7 got `429` with `Retry-After`.
+- The `llm_spend_daily` row showed 5 calls and $0.003313 committed: four real costs, and the refused call's reservation released.
 
 ## Frontend (Vitest + Testing Library, `frontend/src/`)
 

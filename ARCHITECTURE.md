@@ -150,6 +150,8 @@ rate_limit_counters (bucket text PRIMARY KEY, hits integer, expires_at timestamp
 llm_spend_daily     (day date PRIMARY KEY, committed_usd numeric(12,6), calls integer, updated_at timestamptz)
 ```
 
+**Verified live on 17 Dec 2026** against Neon: the 6th request in a minute got `429`, Groq's own per-minute limit produced the fallback message, and the ledger recorded the real cost of each call (see TESTS.md).
+
 **What the LLM can't do:** it sees no prices and its output has no field for a cost. It can only propose form values, each validated and shown to the user, with inferred ones marked, before anything is calculated.
 
 ## Scaling to 10,000 reports a day
