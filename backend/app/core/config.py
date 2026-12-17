@@ -35,8 +35,12 @@ class Settings(BaseSettings):
         return self.app_env == "production"
 
     @property
+    def ip_salt_is_placeholder(self) -> bool:
+        return self.ip_hash_salt in (DEV_SALT, "change-me", "")
+
+    @property
     def has_safe_ip_salt(self) -> bool:
-        return not self.is_production or self.ip_hash_salt not in (DEV_SALT, "change-me", "")
+        return not self.is_production or not self.ip_salt_is_placeholder
 
 
 @lru_cache

@@ -70,7 +70,7 @@ The engine maths tests use a small **synthetic catalogue** with round-number pri
 | B38 | `test_models_endpoint_lists_catalogue` | `GET /api/models` |
 | B39 | `test_estimate_endpoint_returns_report` | `POST /api/estimate` end to end |
 | B40 | `test_estimate_rejects_unknown_model_and_bad_shares` | 422 on bad input |
-| B41 | `test_health_returns_ok_and_version` | `/api/health` |
+| B41 | `test_health_returns_ok_and_version` | `/api/health`, including config presence flags that are booleans only (no secret values) |
 | B42 | `test_unknown_api_route_is_404` | Unknown routes return 404 |
 
 ## Backend: engine corrections added 17 Dec (`backend/tests/engine/test_optimizer.py`)
