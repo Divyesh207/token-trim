@@ -59,7 +59,7 @@ See [`backend/.env.example`](backend/.env.example). In production they are set i
 |---|---|
 | `APP_ENV` | `development` / `production` (production hides the API docs) |
 | `PUBLIC_BASE_URL` | Absolute site URL, used in share links and OG tags |
-| `DATABASE_URL` | Neon Postgres pooled connection string (rate limits and the LLM spend ledger). Without it, production switches the AI intake off |
+| `DATABASE_URL` | Neon Postgres pooled connection string (rate limits and the LLM spend ledger). `TOKEN_TRIM_DATABASE_URL`, the name Vercel's Neon integration gives it with this project's prefix, also works. Without it, production switches the AI intake off |
 | `GROQ_API_KEY` | Groq key for the plain-English intake |
 | `AI_INTAKE_ENABLED` | `false` switches the AI intake off without a deploy; the form keeps working |
 | `HTTP_SYSTEM_CERTS` | `true` to verify TLS against the OS certificate store (local machines behind TLS inspection) |

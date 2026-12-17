@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -20,7 +20,11 @@ class Settings(BaseSettings):
 
     app_env: str = Field(default="development", description="development | test | production")
     public_base_url: str = Field(default="http://localhost:5173")
-    database_url: str | None = None
+    #: Vercel's Neon integration names the variable after the project prefix chosen when the
+    #: database is connected; this project's connection uses TOKEN_TRIM_.
+    database_url: str | None = Field(
+        default=None, validation_alias=AliasChoices("DATABASE_URL", "TOKEN_TRIM_DATABASE_URL")
+    )
     groq_api_key: str | None = None
     resend_api_key: str | None = None
     ip_hash_salt: str = Field(default=DEV_SALT)
