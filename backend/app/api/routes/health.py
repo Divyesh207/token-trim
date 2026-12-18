@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from app import __version__
 from app.core.config import get_settings
+from app.mailer.sender import get_email_sender
 
 router = APIRouter(tags=["health"])
 
@@ -17,6 +18,7 @@ class ConfigPresence(BaseModel):
     groq_key: bool
     ip_salt_set: bool
     ai_intake_enabled: bool
+    email: bool
 
 
 class HealthResponse(BaseModel):
@@ -38,5 +40,6 @@ def health() -> HealthResponse:
             groq_key=bool(s.groq_api_key),
             ip_salt_set=not s.ip_salt_is_placeholder,
             ai_intake_enabled=s.ai_intake_enabled,
+            email=get_email_sender() is not None,
         ),
     )

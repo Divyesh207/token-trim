@@ -12,7 +12,7 @@ flowchart LR
   E --> C[(pricing.json + tiers.json<br/>versioned, source-cited)]
   F -->|rate limits, spend ledger,<br/>reports, leads| DB[(Neon Postgres)]
   F -->|intake only| G[Groq API<br/>gpt-oss-120b]
-  F -->|lead confirmations| M[Resend<br/>behind an EmailSender interface]
+  F -->|lead confirmations| M[Gmail SMTP<br/>behind an EmailSender interface]
 ```
 
 ## Data flow
@@ -189,13 +189,13 @@ leads   (id bigserial PRIMARY KEY, created_at, report_id REFERENCES reports,
 | 4 | Report exists | Valid id that is in `reports` | `404 report_not_found` |
 | 5 | One per purpose | `UNIQUE (report_id, kind, email)` | Stored once; no second email |
 | 6 | Per-recipient cap | 3 emails a day to any one address | Lead stored, `email_status = limited` |
-| 7 | Daily email cap | `EMAIL_DAILY_CAP`, default 80, under Resend's 100/day free quota | Lead stored, `email_status = limited` |
+| 7 | Daily email cap | `EMAIL_DAILY_CAP`, default 80, well under Gmail's ~500/day | Lead stored, `email_status = limited` |
 
 The per-recipient cap matters because the form sends email to whatever address is typed: without it, the form could be used to flood someone else's inbox. Report creation has its own per-IP limit (20 a minute, 300 a day), and each workload is capped at 20 lines by the schema.
 
-**Email.** Routes depend on an `EmailSender` interface (`send(message)`, raising `EmailError`). `ResendSender` is the one implementation, chosen with `EMAIL_PROVIDER`; adding Postmark or SES is one class. The lead is stored before sending, and a provider failure never loses it: the response says the email couldn't be sent, and the page shows the report link instead. Each lead records `email_status` (`sent`, `failed`, `limited`, `not_configured`, `skipped`).
+**Email.** Routes depend on an `EmailSender` interface (`send(message)`, raising `EmailError`), chosen with `EMAIL_PROVIDER`. Two implementations exist: `SmtpSender` (the default, used in production with a Gmail app password) and `ResendSender`. Adding Postmark or SES is one class. The lead is stored before sending, and a provider failure never loses it: the response says the email couldn't be sent, and the page shows the report link instead. Each lead records `email_status` (`sent`, `failed`, `limited`, `not_configured`, `skipped`).
 
-Without a verified domain, Resend's shared `onboarding@resend.dev` sender only delivers to the address that owns the Resend account. Other recipients get the "couldn't send" path above until a domain is verified.
+Why SMTP and not an email API: Resend, Postmark and SES (the brief's suggestions) all deliver only to the account owner's own address until a domain is verified, and this project has no paid domain. A dedicated Gmail account with 2-Step Verification and an app password sends to anyone for free, over implicit TLS on port 465, with Python's built-in `smtplib`. Gmail signs the mail with DKIM for `gmail.com`, so it passes the checks Gmail and Outlook apply to senders. Limits: about 500 emails a day, a `@gmail.com` sender, and Google can pause an account that looks like bulk mail; the daily cap of 80 and the per-recipient cap keep well clear of that. The app password lives only in Vercel's encrypted environment variables.
 
 **What the Meterline and price-drop buttons do.** Both store a lead tagged with its purpose and send a confirmation. Meterline is fictional, so a "call request" is a stored lead for its sales team, not a calendar booking. Sending actual price-drop alerts is the brief's bonus feature and isn't built; the signups are stored so it can be added.
 
@@ -207,5 +207,5 @@ Without a verified domain, Resend's shared `onboarding@resend.dev` sender only d
 2. **Storage.** A report row is 5–20 KB of JSON, so 10,000 a day is up to 200 MB a day, about 6 GB a month: past Neon's free tier within days. Options: store only the workload and `pricing_version` and recompute the result on read (the engine is deterministic for a pinned catalogue version, which means keeping old catalogue versions); compress `result`; or expire reports nobody has opened in 90 days.
 3. **Share traffic.** A popular report could be opened thousands of times. The OG image and the `/r/{id}` HTML are already cached at the CDN (immutable and one hour), so repeat views don't reach the function. `GET /api/reports/{id}` is `no-store` because of label redaction, and would move to a short CDN cache once redaction is applied at write time.
 4. **Rate-limit counters** are one row per IP per window, so tens of thousands of rows a day; the 2% housekeeping delete keeps that bounded. At much higher volume they'd move to Redis (Upstash) with TTLs.
-5. **Email.** At 10,000 reports a day, even a 5% email rate is 500 emails a day, past Resend's free 100/day and 3,000/month. That's the first paid service needed: Resend's paid tier or SES, with a verified domain and SPF, DKIM and DMARC records.
+5. **Email.** At 10,000 reports a day, even a 5% email rate is 500 emails a day: Gmail's daily ceiling, and not what a personal account is for. That's the first paid service needed: a domain (about $10 a year) with SPF, DKIM and DMARC records, then Resend or SES. The code already supports Resend; it's an environment variable change.
 6. **LLM intake.** If half of reports used the plain-English box, that's about 5,000 calls a day at about $0.001 each: about $5 a day, which is the brief's maximum. The cap would need raising deliberately, with a paid Groq tier, since the free tier's per-minute limit is already the bottleneck at about 4 calls a minute.

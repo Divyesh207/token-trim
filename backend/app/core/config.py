@@ -26,13 +26,23 @@ class Settings(BaseSettings):
         default=None, validation_alias=AliasChoices("DATABASE_URL", "TOKEN_TRIM_DATABASE_URL")
     )
     groq_api_key: str | None = None
-    #: Transactional email. "resend" sends through Resend when RESEND_API_KEY is set; "none" stores
-    #: leads without sending. The sender address must be allowed by the provider: Resend's shared
-    #: onboarding@resend.dev only delivers to the Resend account's own address until a domain is verified.
-    email_provider: str = Field(default="resend", description="resend | none")
+    #: Transactional email, chosen with EMAIL_PROVIDER:
+    #: - "smtp": any SMTP server, e.g. Gmail with an app password. No domain needed, free, and it
+    #:   delivers to anyone; Gmail allows about 500 emails a day from a personal account.
+    #: - "resend": Resend's API. Without a verified domain it only delivers to the account owner.
+    #: - "none": leads are stored and nothing is sent.
+    email_provider: str = Field(default="smtp", description="smtp | resend | none")
+    #: Sender. Empty means the SMTP username (Gmail requires the account's own address) or, for
+    #: Resend, its shared onboarding@resend.dev address.
+    email_from: str | None = None
+    smtp_host: str = "smtp.gmail.com"
+    #: 465 = implicit TLS (Gmail's recommended port); 587 = STARTTLS.
+    smtp_port: int = Field(default=465, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: str | None = None
     resend_api_key: str | None = None
-    email_from: str = Field(default="TokenTrim <onboarding@resend.dev>")
-    #: Stay under the provider's free daily quota (Resend: 100/day); leads are still stored past it.
+    #: Stay well under the provider's daily quota (Gmail ~500/day, Resend free 100/day); leads are
+    #: still stored past it.
     email_daily_cap: int = Field(default=80, ge=0, le=1000)
     ip_hash_salt: str = Field(default=DEV_SALT)
     llm_daily_cap_usd: float = Field(default=1.0, ge=0, le=5)

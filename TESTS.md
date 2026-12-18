@@ -2,7 +2,7 @@
 
 This file lists every automated test, what it covers, and how to run it. CI runs all of them on every push to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-**Totals:** 114 backend results (87 test functions in 8 files; seven are parametrised) and 42 frontend tests in 8 files. All pass as of 2026-12-18.
+**Totals:** 120 backend results (90 test functions in 8 files; eight are parametrised) and 42 frontend tests in 8 files. All pass as of 2026-12-18.
 
 Brief requirements:
 - **At least 5 cost-engine tests, including one proving no double-counting:** 31 engine test results (B1–B31). Double-counting is covered by B13 and B14.
@@ -149,8 +149,11 @@ The database is replaced by the in-memory repository and the email provider by a
 | B111 | `test_resend_adapter_sends_the_expected_request` | **Email delivery:** the Resend request has the right URL, auth header, sender, recipient, subject, text and HTML |
 | B112–B113 | `test_resend_adapter_raises_on_rejection[...]` (2 cases) | A 403 (unverified-domain rule) or 500 from Resend raises `EmailError` with the status |
 | B114 | `test_resend_adapter_raises_when_unreachable` | A network failure raises `EmailError` rather than crashing the request |
+| B115 | `test_smtp_adapter_sends_text_and_html_from_the_account_address` | **Email delivery (SMTP, used in production):** connects to the configured host and port, logs in, and sends a text + HTML message from `TokenTrim <account address>` to the lead |
+| B116–B119 | `test_smtp_adapter_turns_every_failure_into_email_error[...]` (4 cases) | **Provider failure:** wrong app password, a rejected message (e.g. daily limit), a timeout and a refused recipient all become `EmailError`, so the lead is kept |
+| B120 | `test_smtp_is_chosen_from_settings_and_app_password_spaces_are_removed` | `EMAIL_PROVIDER` picks SMTP or Resend, missing credentials switch email off, and the spaces Gmail shows in app passwords are ignored |
 
-Not covered by automated tests: `PostgresReportRepo` SQL runs only against a real database, and real delivery through Resend needs a key. Both are checked by hand on the live site (see BUILD_LOG.md for what was verified and when).
+Not covered by automated tests: `PostgresReportRepo` SQL runs only against a real database, and real delivery needs the production Gmail credentials. Both are checked by hand on the live site (see BUILD_LOG.md for what was verified and when).
 
 ## Frontend (Vitest + Testing Library, `frontend/src/`)
 

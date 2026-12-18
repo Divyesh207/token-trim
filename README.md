@@ -8,7 +8,7 @@ Built for the Credex Web Development Internship, Round 1 (the brief's fictional 
 > - source-cited pricing catalogue (6 providers, 36 models) and the deterministic cost engine
 > - the web app: landing page, multi-line workload form that survives reloads, results dashboard
 > - the plain-English AI intake (Groq gpt-oss-120b, schema-validated, with per-IP rate limits and a hard daily spend cap)
-> - saved reports in Neon with a public link (`/r/{id}`), a generated preview image and X card tags; email capture for the report, a Meterline call request and price-drop alerts, with a provider-agnostic email layer (Resend wired up)
+> - saved reports in Neon with a public link (`/r/{id}`), a generated preview image and X card tags; email capture for the report, a Meterline call request and price-drop alerts, with a provider-agnostic email layer (SMTP via a free Gmail account, and Resend for when a domain is verified)
 >
 > Still to come: screenshots, the demo video and the remaining written documents.
 
@@ -68,10 +68,12 @@ See [`backend/.env.example`](backend/.env.example). In production they are set i
 | `GROQ_API_KEY` | Groq key for the plain-English intake |
 | `AI_INTAKE_ENABLED` | `false` switches the AI intake off without a deploy; the form keeps working |
 | `HTTP_SYSTEM_CERTS` | `true` to verify TLS against the OS certificate store (local machines behind TLS inspection) |
-| `EMAIL_PROVIDER` | `resend` (default) or `none`. With `none`, or no key, leads are stored and no email is sent |
-| `RESEND_API_KEY` | Resend key for the confirmation emails |
-| `EMAIL_FROM` | Sender, default `TokenTrim <onboarding@resend.dev>` (Resend's shared address: only delivers to the Resend account owner until a domain is verified) |
-| `EMAIL_DAILY_CAP` | Emails sent per day before sending pauses (default 80, under Resend's 100/day free quota) |
+| `EMAIL_PROVIDER` | `smtp` (default), `resend` or `none`. Without credentials for the chosen provider, leads are stored and no email is sent |
+| `SMTP_HOST`, `SMTP_PORT` | SMTP server, default `smtp.gmail.com` and `465` (implicit TLS; `587` uses STARTTLS) |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | The sending Gmail address and its [app password](https://support.google.com/accounts/answer/185833) (needs 2-Step Verification). Use a dedicated account |
+| `RESEND_API_KEY` | Resend key, for `EMAIL_PROVIDER=resend` once a domain is verified |
+| `EMAIL_FROM` | Optional sender. Empty means `TokenTrim <SMTP_USERNAME>` for SMTP, or `onboarding@resend.dev` for Resend |
+| `EMAIL_DAILY_CAP` | Emails sent per day before sending pauses (default 80, well under Gmail's ~500/day) |
 | `IP_HASH_SALT` | Salt for hashing visitor IPs before storage |
 | `LLM_DAILY_CAP_USD` | Hard daily cap on LLM spend in USD, default 1, maximum 5 |
 
@@ -96,7 +98,10 @@ Trade-offs, recorded as they're made. The README will keep the five strongest at
    - Cheap models with no benchmark score on the sources we used (Ministral 3, gpt-oss-20b) can be entered as your current model, but are never recommended.
 5. **Announced price changes inside the launch window are applied now.**
    - Gemini 3.8 Flash doubles on 1 Jan 2027, and Gemini 4 cache writes start costing extra on 12 Jan 2027. A report someone reads in January would be wrong otherwise.
-6. **Reports and contact details live in separate tables.**
+6. **Email goes through a free Gmail account over SMTP, not Resend.**
+   - The brief names Resend, Postmark and SES. All three only deliver to your own address until you verify a domain you own, and this project has no paid domain, so they would only ever email me.
+   - Gmail with an app password delivers to anyone, costs nothing and needs no new dependency (Python's `smtplib`). The costs: the sender is a `@gmail.com` address, Gmail caps a personal account at about 500 emails a day, and it's not built for bulk mail. The code sits behind an `EmailSender` interface, so moving to Resend once a domain exists is one environment variable.
+7. **Reports and contact details live in separate tables.**
    - A saved report holds only the workload and the engine's result, so the public page is built without ever reading an email or company name. Free-text labels are still scrubbed of any company named on the report's leads.
    - The cost is one extra query on public reads. The page also saves every calculated report, not only emailed ones, so every result has a link to share; rows are small JSON and a per-IP limit caps them.
 

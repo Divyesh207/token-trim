@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import json
+import smtplib
 from collections.abc import Iterator
 from typing import Any
 
@@ -20,7 +21,7 @@ from PIL import Image
 from app.core.store import MemoryStore, get_store
 from app.engine.optimizer import optimize_workload
 from app.engine.types import Workload
-from app.mailer.sender import EmailError, EmailMessage, ResendSender, get_email_sender
+from app.mailer.sender import EmailError, EmailMessage, ResendSender, SmtpSender, get_email_sender
 from app.main import app
 from app.reports import page
 from app.reports.repo import REPORT_ID_LENGTH, MemoryReportRepo, get_report_repo, is_report_id
@@ -410,3 +411,94 @@ def test_resend_adapter_raises_when_unreachable() -> None:
 
     with pytest.raises(EmailError):
         ResendSender("re_test", "a@b.co", transport=httpx.MockTransport(handler)).send(MESSAGE)
+
+
+# --- The SMTP adapter (Gmail app password in production) ----------------------------------------
+
+
+class FakeSMTP:
+    """Stands in for smtplib.SMTP_SSL: records the login and the message, or raises on cue."""
+
+    def __init__(self, fail_with: Exception | None = None, refuse: bool = False) -> None:
+        self.fail_with = fail_with
+        self.refuse = refuse
+        self.logins: list[tuple[str, str]] = []
+        self.messages: list[Any] = []
+        self.opened: tuple[str, int] | None = None
+
+    def factory(self, host: str, port: int, timeout: float, context: Any) -> Any:
+        self.opened = (host, port)
+        return self
+
+    def __enter__(self) -> FakeSMTP:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def login(self, user: str, password: str) -> None:
+        if isinstance(self.fail_with, smtplib.SMTPAuthenticationError):
+            raise self.fail_with
+        self.logins.append((user, password))
+
+    def send_message(self, message: Any) -> dict[str, Any]:
+        if self.fail_with is not None:
+            raise self.fail_with
+        self.messages.append(message)
+        return {message["To"]: (550, b"no such user")} if self.refuse else {}
+
+
+FAKE_APP_PASSWORD = "abcd efgh ijkl mnop"  # noqa: S105 - a made-up test value
+
+
+def smtp_sender(fake: FakeSMTP) -> SmtpSender:
+    return SmtpSender(
+        "smtp.gmail.com", 465, "tokentrim.reports@gmail.com", "apppassword", connect=fake.factory
+    )
+
+
+def test_smtp_adapter_sends_text_and_html_from_the_account_address() -> None:
+    fake = FakeSMTP()
+    smtp_sender(fake).send(MESSAGE)
+    assert fake.opened == ("smtp.gmail.com", 465)
+    assert fake.logins == [("tokentrim.reports@gmail.com", "apppassword")]
+    (sent,) = fake.messages
+    assert sent["From"] == "TokenTrim <tokentrim.reports@gmail.com>"
+    assert sent["To"] == "dev@example.com" and sent["Subject"] == "Hi"
+    assert sent.get_body(("plain",)).get_content().strip() == "text"
+    assert sent.get_body(("html",)).get_content().strip() == "<p>html</p>"
+
+
+@pytest.mark.parametrize(
+    ("fake", "fragment"),
+    [
+        (FakeSMTP(fail_with=smtplib.SMTPAuthenticationError(535, b"bad credentials")), "login was refused"),
+        (FakeSMTP(fail_with=smtplib.SMTPDataError(550, b"daily limit")), "rejected"),
+        (FakeSMTP(fail_with=TimeoutError()), "could not reach"),
+        (FakeSMTP(refuse=True), "refused the recipient"),
+    ],
+)
+def test_smtp_adapter_turns_every_failure_into_email_error(fake: FakeSMTP, fragment: str) -> None:
+    with pytest.raises(EmailError, match=fragment):
+        smtp_sender(fake).send(MESSAGE)
+
+
+def test_smtp_is_chosen_from_settings_and_app_password_spaces_are_removed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.core.config import Settings
+    from app.mailer import sender as sender_module
+
+    def settings(**values: Any) -> None:
+        monkeypatch.setattr(sender_module, "get_settings", lambda: Settings(_env_file=None, **values))
+
+    settings(email_provider="smtp", smtp_username="a@gmail.com", smtp_password=FAKE_APP_PASSWORD)
+    chosen = get_email_sender()
+    assert isinstance(chosen, SmtpSender)
+    assert chosen._password == FAKE_APP_PASSWORD.replace(" ", "")
+    settings(email_provider="smtp", smtp_username="a@gmail.com")  # no password: email off
+    assert get_email_sender() is None
+    settings(email_provider="none", smtp_username="a@gmail.com", smtp_password=FAKE_APP_PASSWORD)
+    assert get_email_sender() is None
+    settings(email_provider="resend", resend_api_key="re_x")
+    assert isinstance(get_email_sender(), ResendSender)

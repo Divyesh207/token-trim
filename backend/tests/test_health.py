@@ -13,7 +13,14 @@ def test_health_returns_ok_and_version() -> None:
     assert body["status"] == "ok"
     assert body["version"] == "0.1.0"
     # Presence flags only: every config value is a boolean, so no secret can leak through here.
-    assert set(body["config"]) == {"production", "database", "groq_key", "ip_salt_set", "ai_intake_enabled"}
+    assert set(body["config"]) == {
+        "production",
+        "database",
+        "groq_key",
+        "ip_salt_set",
+        "ai_intake_enabled",
+        "email",
+    }
     assert all(isinstance(v, bool) for v in body["config"].values())
 
 
