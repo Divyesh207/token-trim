@@ -194,7 +194,7 @@ export function AuditPage() {
             </Button>
           </div>
           <p className="text-xs text-slate-500">
-            Calculated with deterministic code from list prices checked 16 Dec 2026. No AI is involved in the maths, and nothing is stored on our side.
+            Calculated with deterministic code from list prices checked 16 Dec 2026. No AI is involved in the maths. The workload and results are saved under a random link so you can share them, without your name or email.
           </p>
         </form>
       )}
