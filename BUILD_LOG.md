@@ -22,3 +22,31 @@ One entry per day of the 6-day window, in the format the brief requires. Entries
 **Learned:** Groq's "strict" JSON schema is checked after generation, not during it. An enum on one field made the whole reply fail over a harmless mistake, so I loosened the schema and moved the check into code. The model also can't be trusted to say which values the user actually wrote: it marked "200k a night → 6M a month" as stated. So a number now only counts as stated if it appears in the user's text. A vague "ignore non-workloads" rule let a prompt injection through as a bogus line until I spelled out what isn't a workload. Groq's free tier allows about four intakes a minute across all users, which is fine at this scale but worth knowing.
 **Stuck on:** Getting the live site to see its settings. Vercel only applies environment variables on a new deployment, Neon's integration had added a `TOKEN_TRIM_` prefix to the database variable, and `APP_ENV` had been saved with a different value. I added a `/api/health` check that shows which settings are present (true/false only) to find each problem, then made the code accept the prefixed name and corrected the value. On my machine, the antivirus's TLS inspection blocked calls to Groq until the backend used the Windows certificate store.
 **Tomorrow:** Saved reports with a unique share link, Open Graph tags and a generated preview image; email capture stored in Neon with a confirmation email; the Meterline booking CTA and the "tell me when prices drop" signup.
+
+## Day 4 — 2026-12-18
+**Hours worked:** 5
+**Shipped today:**
+- **Saved reports and share links:** every Calculate now saves the report in Neon under a random 11-character id. Each report has a public page at `/r/{id}`. That page is rendered on the server with its own title, Open Graph and X card tags, plus a 1200×630 preview image showing the savings figure.
+- **Contact details kept apart:** emails and companies live in a separate table from reports. The public page and API hide any company name or email address that appears in a workload label.
+- **Lead forms:** built "Email me this report", the Meterline call request (shown above $1,000 a month of savings) and the "tell me when prices drop" signup (shown below $50). Sign-ups are stored; sending the actual price-drop alerts is a bonus feature and isn't built.
+- **Lead form protection:** schema validation, a hidden honeypot field, per-IP rate limits, de-duplication, and two daily email caps, one per address and one for the whole site.
+- **Email:** sending sits behind a small provider interface. It uses Gmail over SMTP with an app password, and Resend is kept as an option.
+- **Docs:** wrote the scaling plan for 10,000 reports a day in ARCHITECTURE.md.
+- **Tests and live checks:** 43 new backend tests and 9 new frontend tests. On the live site, I checked the share page, preview image, rate limit and redaction. I sent a real email through the site.
+
+**Learned:**
+- **Resend:** without a verified domain, it only delivers to the account owner's own inbox. A `.vercel.app` address can't be verified, and buying a domain wasn't worth it for this, so I switched to a free Gmail account over SMTP.
+- **Gmail app passwords:** they only appear after 2-Step Verification is turned on.
+- **Link previews:** crawlers need the tags in the first HTML response. The share route fetches the site's own `index.html` and adds the tags on the server, so link previews show the real report.
+- **Vite's proxy shorthand:** it rewrites the Host header, so share links in local dev pointed at the backend port until I turned that off.
+- **Pillow's built-in font:** it has no "→" glyph, so the preview image uses plain words instead.
+
+**Stuck on:**
+- **Email wasn't arriving at first:** the site said the email was sent, but it didn't show up right away. The live site also needed another redeploy before it picked up the SMTP settings.
+- **Resend needs a domain:** I had to rework the email part once it was clear Resend wouldn't work without one.
+- **No PageSpeed score for the share page yet:** the run stalled, so I still need one.
+
+**Tomorrow:**
+- **Lighthouse mobile:** run it on the audit, results and share pages, and fix whatever falls below the brief's limits.
+- **Checks:** a mobile layout check and an accessibility pass. Return a real 404 for unknown pages.
+- **Docs:** README screenshots, and first drafts of GTM, UNIT_ECONOMICS and METRICS.
