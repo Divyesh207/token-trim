@@ -1,0 +1,28 @@
+{
+  "lines": [
+    {
+      "label": "Support bot",
+      "model_id": "gpt-4o",
+      "requests_per_month": 40000,
+      "avg_input_tokens": 3000,
+      "avg_output_tokens": 300,
+      "task_type": "chat",
+      "quality": "good_enough",
+      "cached_prefix_share": 0.7,
+      "batchable_share": 0
+    },
+    {
+      "label": "Nightly ticket tagging",
+      "model_id": "gpt-4o",
+      "requests_per_month": 200000,
+      "avg_input_tokens": 800,
+      "avg_output_tokens": 20,
+      "task_type": "classification",
+      "quality": "cheapest",
+      "cached_prefix_share": 0.5,
+      "batchable_share": 1
+    }
+  ],
+  "current_monthly": 756,
+  "optimized_monthly": 109
+}

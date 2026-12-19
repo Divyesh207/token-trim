@@ -97,7 +97,7 @@ export function LineCard({ line }: { line: LineResult }) {
           <p className="text-xs text-slate-500">
             Monthly cost if all of this workload moved there, with caching and batch applied. List price in grey.
           </p>
-          <div className="mt-3 overflow-x-auto">
+          <div className="mt-3 overflow-x-auto" role="region" aria-label={`Alternatives for ${line.label ?? `workload ${line.index + 1}`}, scrollable`} tabIndex={0}>
             <table className="w-full min-w-[520px] text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-left text-xs text-slate-500">

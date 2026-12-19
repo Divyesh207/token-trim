@@ -6,7 +6,7 @@ import type { WorkloadLineInput, WorkloadReport } from '../../lib/types'
 export function WorkloadTable({ lines, report }: { lines: WorkloadLineInput[]; report: WorkloadReport }) {
   const names = new Map(report.lines.map((l) => [l.model_id, l.model_name]))
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" role="region" aria-label="Workload inputs, scrollable" tabIndex={0}>
       <table className="w-full min-w-[640px] text-left text-sm">
         <caption className="sr-only">Workload inputs</caption>
         <thead className="border-b border-slate-200 text-slate-500">

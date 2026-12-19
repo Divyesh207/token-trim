@@ -1,3 +1,4 @@
+import example from '../../data/example.json'
 import { QUALITY_REQUIREMENTS, TASK_TYPES } from '../../lib/types'
 import type { IntakeFieldName, IntakeLine, QualityRequirement, TaskType, WorkloadLineInput } from '../../lib/types'
 
@@ -57,32 +58,18 @@ export function emptyLine(): LineDraft {
 
 /** The example from the brief: a support bot plus a nightly ticket-tagging job on a GPT-4-class model. */
 export function exampleLines(): LineDraft[] {
-  return [
-    {
-      id: newId(),
-      label: 'Support bot',
-      modelId: 'gpt-4o',
-      requests: '40000',
-      inputTokens: '3000',
-      outputTokens: '300',
-      taskType: 'chat',
-      quality: 'good_enough',
-      prefixPct: 70,
-      batchPct: 0,
-    },
-    {
-      id: newId(),
-      label: 'Nightly ticket tagging',
-      modelId: 'gpt-4o',
-      requests: '200000',
-      inputTokens: '800',
-      outputTokens: '20',
-      taskType: 'classification',
-      quality: 'cheapest',
-      prefixPct: 50,
-      batchPct: 100,
-    },
-  ]
+  return example.lines.map((line) => ({
+    id: newId(),
+    label: line.label,
+    modelId: line.model_id,
+    requests: String(line.requests_per_month),
+    inputTokens: String(line.avg_input_tokens),
+    outputTokens: String(line.avg_output_tokens),
+    taskType: line.task_type as TaskType,
+    quality: line.quality as QualityRequirement,
+    prefixPct: toPct(line.cached_prefix_share),
+    batchPct: toPct(line.batchable_share),
+  }))
 }
 
 function parseWhole(raw: string): number | null {

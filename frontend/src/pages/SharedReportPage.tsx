@@ -38,7 +38,7 @@ export function SharedReportPage() {
 
   if (state.status === 'loading') {
     return (
-      <div className="px-6 py-20 text-center text-slate-600">
+      <div className="min-h-dvh px-6 py-20 text-center text-slate-600">
         <Spinner label="Loading report…" />
       </div>
     )

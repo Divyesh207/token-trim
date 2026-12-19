@@ -1,5 +1,6 @@
 import { ButtonLink, Card } from '../components/ui'
 import { REPO_URL } from '../components/Layout'
+import example from '../data/example.json'
 
 const LEVERS = [
   {
@@ -77,15 +78,15 @@ export function LandingPage() {
             <dl className="mt-4 grid grid-cols-2 gap-4">
               <div>
                 <dt className="text-xs text-slate-500">Today</dt>
-                <dd className="text-2xl font-semibold tabular-nums text-slate-900">$756/mo</dd>
+                <dd className="text-2xl font-semibold tabular-nums text-slate-900">${example.current_monthly}/mo</dd>
               </div>
               <div>
                 <dt className="text-xs text-slate-500">Optimised</dt>
-                <dd className="text-2xl font-semibold tabular-nums text-brand-700">$109/mo</dd>
+                <dd className="text-2xl font-semibold tabular-nums text-brand-700">${example.optimized_monthly}/mo</dd>
               </div>
             </dl>
             <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full w-[14%] rounded-full bg-slate-400" />
+              <div className="h-full rounded-full bg-slate-400" style={{ width: `${(100 * example.optimized_monthly) / example.current_monthly}%` }} />
             </div>
             <p className="mt-3 text-sm text-slate-600">
               Move the bot to a cheaper tier-2 model and the tagging job to a small model on batch pricing.

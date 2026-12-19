@@ -36,7 +36,7 @@ export function LeverChart({ totals }: { totals: WorkloadTotals }) {
                   <span className="hidden text-slate-500 md:inline">· {s.key !== 'remaining' && LEVER_META[s.key].description}</span>
                 </span>
               </th>
-              <td className="py-2 text-right font-semibold tabular-nums text-slate-900">{s.value > 0 ? `−${formatUsd(s.value)}` : '—'}</td>
+              <td className="py-2 whitespace-nowrap text-right font-semibold tabular-nums text-slate-900">{s.value > 0 ? `−${formatUsd(s.value)}` : '—'}</td>
               <td className="w-16 py-2 text-right tabular-nums text-slate-500">{s.value > 0 ? formatPercent(s.share) : ''}</td>
             </tr>
           ))}

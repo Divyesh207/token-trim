@@ -18,7 +18,7 @@ export default function App() {
       <Layout>
         <Suspense
           fallback={
-            <div className="px-6 py-20 text-center text-slate-600">
+            <div className="min-h-dvh px-6 py-20 text-center text-slate-600">
               <Spinner label="Loading…" />
             </div>
           }

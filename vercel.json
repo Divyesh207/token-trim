@@ -10,7 +10,7 @@
     { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/r/(.*)", "destination": "/api/index" },
     { "source": "/og/(.*)", "destination": "/api/index" },
-    { "source": "/((?!assets/).*)", "destination": "/index.html" }
+    { "source": "/(audit|results)", "destination": "/index.html" }
   ],
   "headers": [
     {

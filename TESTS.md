@@ -2,7 +2,7 @@
 
 This file lists every automated test, what it covers, and how to run it. CI runs all of them on every push to `main` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
-**Totals:** 120 backend results (90 test functions in 8 files; eight are parametrised) and 42 frontend tests in 8 files. All pass as of 2026-12-18.
+**Totals:** 122 backend results (92 test functions in 8 files; eight are parametrised) and 42 frontend tests in 8 files. All pass as of 2026-12-19.
 
 Brief requirements:
 - **At least 5 cost-engine tests, including one proving no double-counting:** 31 engine test results (B1–B31). Double-counting is covered by B13 and B14.
@@ -72,6 +72,8 @@ The engine maths tests use a small **synthetic catalogue** with round-number pri
 | B40 | `test_estimate_rejects_unknown_model_and_bad_shares` | 422 on bad input |
 | B41 | `test_health_returns_ok_and_version` | `/api/health`, including config presence flags that are booleans only (no secret values) |
 | B42 | `test_unknown_api_route_is_404` | Unknown routes return 404 |
+| B121 | `test_landing_page_example_matches_the_engine` | The landing page's example figures (`frontend/src/data/example.json`) equal what the engine calculates, so a price change can't leave them stale |
+| B122 | `test_every_app_route_is_served_by_vercel_and_unknown_urls_are_not` | Every app route has a Vercel rewrite, and unknown URLs fall through to `404.html` with a real 404 status |
 | B73 | `test_database_url_is_read_from_the_vercel_neon_prefixed_name` | `TOKEN_TRIM_DATABASE_URL` (Vercel's Neon integration with a project prefix) is read as the database URL |
 | B74–B77 | `test_app_env_production_tolerates_dashboard_typing[...]` (4 cases) | `APP_ENV` typed as `Production`, with spaces or with quotes still switches production mode on |
 

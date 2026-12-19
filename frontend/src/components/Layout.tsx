@@ -48,13 +48,13 @@ export function Layout({ children }: { children: ReactNode }) {
             TokenTrim is a free tool by Meterline (a fictional company for the Credex assignment). Prices checked 16 Dec 2026.
           </p>
           <div className="flex gap-4">
-            <a className="underline-offset-4 hover:underline" href={`${REPO_URL}/blob/main/PRICING_SOURCES.md`}>
+            <a className="py-1 underline-offset-4 hover:underline" href={`${REPO_URL}/blob/main/PRICING_SOURCES.md`}>
               Pricing sources
             </a>
-            <a className="underline-offset-4 hover:underline" href={`${REPO_URL}/blob/main/MODEL_TIERS.md`}>
+            <a className="py-1 underline-offset-4 hover:underline" href={`${REPO_URL}/blob/main/MODEL_TIERS.md`}>
               Model tiers
             </a>
-            <a className="underline-offset-4 hover:underline" href={REPO_URL}>
+            <a className="py-1 underline-offset-4 hover:underline" href={REPO_URL}>
               Source code
             </a>
           </div>

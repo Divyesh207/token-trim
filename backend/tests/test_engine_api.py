@@ -1,3 +1,7 @@
+import json
+import re
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -35,3 +39,24 @@ def test_estimate_rejects_unknown_model_and_bad_shares() -> None:
     assert client.post("/api/estimate", json={"lines": [{**LINE, "model_id": "nope"}]}).status_code == 422
     bad = {**LINE, "cached_prefix_share": 2}
     assert client.post("/api/estimate", json={"lines": [bad]}).status_code == 422
+
+
+def test_landing_page_example_matches_the_engine() -> None:
+    path = Path(__file__).parents[2] / "frontend" / "src" / "data" / "example.json"
+    example = json.loads(path.read_text(encoding="utf-8"))
+    totals = client.post("/api/estimate", json={"lines": example["lines"]}).json()["totals"]
+    assert round(totals["current_monthly"]) == example["current_monthly"]
+    assert round(totals["optimized_monthly"]) == example["optimized_monthly"]
+
+
+def test_every_app_route_is_served_by_vercel_and_unknown_urls_are_not() -> None:
+    """Unknown URLs must fall through to 404.html, so there is no catch-all rewrite."""
+    root = Path(__file__).parents[2]
+    app_tsx = (root / "frontend" / "src" / "App.tsx").read_text(encoding="utf-8")
+    rewrites = json.loads((root / "vercel.json").read_text(encoding="utf-8"))["rewrites"]
+    patterns = [re.compile(r["source"]) for r in rewrites]
+    routes = [r for r in re.findall(r'<Route path="([^"]+)"', app_tsx) if r not in {"/", "*"}]
+    assert routes
+    for route in routes:
+        assert any(p.fullmatch(route) for p in patterns), route
+    assert not any(p.fullmatch("/no-such-page") for p in patterns)

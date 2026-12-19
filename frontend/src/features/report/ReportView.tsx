@@ -177,13 +177,13 @@ export function ReportView(props: Props) {
       </section>
 
       {!owner && (
-        <Card className="mt-10 bg-slate-900 p-6 text-center text-white sm:p-8">
+        <div className="mt-10 rounded-2xl bg-slate-900 p-6 text-center text-white sm:p-8">
           <h2 className="text-2xl font-bold tracking-tight">What should your LLM bill be?</h2>
           <p className="mt-2 text-slate-300">Describe your workload in a sentence or fill in a form. Free, no sign-up, every price cited.</p>
           <ButtonLink to="/audit" className="mt-5">
             Run my free audit
           </ButtonLink>
-        </Card>
+        </div>
       )}
     </div>
   )
