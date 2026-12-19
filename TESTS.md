@@ -200,6 +200,22 @@ Not covered by automated tests: `PostgresReportRepo` SQL runs only against a rea
 | F41 | `pages/SharedReportPage.test.tsx` | shows the saved models, volumes and savings, with no lead form | Public page content |
 | F42 | `pages/SharedReportPage.test.tsx` | says so when the report does not exist | Missing report |
 
+## Checked on the live site, 19 Dec 2026
+
+These are one-off measurements, not automated tests. Lighthouse used its default mobile settings, one run per page after the fixes.
+
+| Page | Performance | Accessibility | Best Practices | SEO |
+|---|---|---|---|---|
+| `/` | 100 | 100 | 100 | 100 |
+| `/audit` | 99 | 100 | 100 | 100 |
+| `/results` | 97 | 100 | 100 | 100 |
+| `/r/{id}` | 98 | 100 | 100 | 100 |
+
+Performance varies between runs: an earlier `/audit` run scored 80 and the repeat scored 98.
+
+- **axe-core**, at 320 and 375 px wide, on those four pages and the 404 page: no violations, and no page scrolls sideways.
+- **Keyboard only**, on `/audit` and `/results`: every Tab stop has a name and a visible focus style, and arrow keys move between the quality options.
+
 ## Still to come
 
 - An end-to-end browser test of the whole flow (calculate, share, open the link) is done by hand for now; see BUILD_LOG.md.
